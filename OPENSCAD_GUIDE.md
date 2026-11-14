@@ -298,9 +298,3 @@ The project is migrating toward these principles and a more complex vehicle with
 - [scad/simple_robot/parameters.scad](scad/simple_robot/parameters.scad): legacy assembly presets, split into chassis, steering, power, and wheel parameter files alongside it. Shared hardware remains in `scad/parameters.scad`; suspension head-mount and knuckle defaults live independently in `scad/rc_params.scad`.
 - [scad/simple_robot/wheels/](scad/simple_robot/wheels/): legacy wheel, hub, and tire models. These are not the design reference for suspension-vehicle wheels.
 - [scad/simple_robot/assembly.scad](scad/simple_robot/assembly.scad) and [scad/simple_robot/assembly_guide.scad](scad/simple_robot/assembly_guide.scad): deprecated entry points. Existing build commands may still target them; their presence does not make them the design reference for new assemblies.
-
-### Code needing refactoring
-
-The author identifies agent-written code in [rear_chassis/](scad/suspension/rear_chassis/) as needing manual refactoring. Treat these areas as existing implementations to understand and improve where relevant, rather than automatically copying their structure into new components.
-
-The draft also calls out [front_chassis_rear_frame.scad](scad/suspension/front_chassis/rear_frame/front_chassis_rear_frame.scad), while explaining that it is mostly the author's own work: imperfect, but readable. It remains useful for the polygon techniques mentioned above. An example can demonstrate a useful technique without every aspect of its structure being a project standard.
