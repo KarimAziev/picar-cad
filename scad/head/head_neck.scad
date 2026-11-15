@@ -683,12 +683,10 @@ module head_neck_base(show_tilt_servo=false,
                    - pan_servo_flange_z_offset
                    + pan_servo_flange_thickness / 2]) {
           if (show_pan_servo) {
-            rotate([0, 0, 0]) {
-              rotate([0, 180, 0]) {
-                pan_servo(show_servo_horn=show_pan_servo_horn,
-                          show_servo_horn_bolt=true,
-                          servo_horn_rotation=-90);
-              }
+            rotate([0, 180, 0]) {
+              pan_servo(show_servo_horn=show_pan_servo_horn,
+                        show_servo_horn_bolt=true,
+                        servo_horn_rotation=-90);
             }
           }
         }
