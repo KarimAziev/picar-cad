@@ -172,6 +172,7 @@ intersection() {{
                         "head_mount_flange_thickness": 5, "head_frame_pocket_nut_h": 2}]:
             for body in ["head_front_printable();", "head_bridge();",
                          "head_side_panel(with_horn_mount=true);",
+                         "head_side_panel_printable(with_horn_mount=false);",
                          'ir_case_printable(mount="top", show_rail=false);']:
                 mesh = render(folder, body, params)
                 assert mesh is not None, body

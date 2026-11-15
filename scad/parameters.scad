@@ -506,7 +506,7 @@ head_bridge_flange_height                            = 9;
 head_front_flange_depth                              = 13;
 head_joint_clearance                                 = 0.2;
 head_frame_bolt_d                                    = m3_hole_dia;
-head_frame_pocket_nut_d                              = m3_nut_pocket_d_tight; // Across corners.
+head_frame_pocket_nut_d                              = m3_nut_pocket_d_tight - 0.1; // Across corners.
 head_frame_pocket_nut_h                              = 2.49; // Depth from the inner flange face.
 head_frame_bolt_l                                    = ceil((head_side_panel_thickness
                                                              + head_mount_flange_thickness
@@ -563,6 +563,36 @@ head_side_aux_pitch                                  = 4;
 head_side_aux_row_offsets                            = [head_side_aux_pitch * 3];
 
 head_side_aux_hole_d                                 = 3;
+
+// Raised side-panel lettering. Size undef fits the measured glyph bounds to
+// the available zone after padding; numeric size is the OpenSCAD text size.
+// Height is the relief above the panel; padding is [horizontal, vertical] in mm.
+head_side_text_enabled                               = true;
+head_side_text_default_spec                          = ["enabled", true,
+                                                        "text", "ACKERMAN PI",
+                                                        "font", "TT Octosquares Trl:style=Blc It",
+                                                        "color", "black",
+                                                        "spacing", 1,
+                                                        "size", undef,
+                                                        "height", 0.6,
+                                                        "padding", [1, 1.5]];
+head_side_tilted_text_default_spec                   = ["enabled", true,
+                                                        "text", "Pi Explorer",
+                                                        "font", "TT Octosquares Trl Exp:style=Bd",
+                                                        "color", "black",
+                                                        "spacing", 1,
+                                                        "size", undef,
+                                                        "height", 0.6,
+                                                        "padding", [1, 1]];
+
+// Each panel selects its own complete nested presets. Tilted text is emitted
+// only on a panel without a horn recess. Empty text or enabled=false hides it.
+head_side_panel_texts                                = ["main", head_side_text_default_spec,
+                                                        "tilted", plist_merge(head_side_tilted_text_default_spec,
+                                                                              ["enabled", false])];
+head_side_cover_texts                                = ["main", plist_merge(head_side_text_default_spec,
+                                                                            ["font", "TT Octosquares Trl:style=Blc It"]),
+                                                        "tilted", head_side_tilted_text_default_spec];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Head neck bracket

@@ -118,7 +118,9 @@ function head_mount_printable_size(gap=6) =
    max(head_front_height, head_bridge_size()[1]) + gap + head_side_panel_size()[1],
    max(head_front_flange_depth,
        head_bridge_size()[2],
-       head_side_panel_size()[2])];
+       head_side_panel_size()[2]
+       + max(head_side_text_height(head_side_cover_texts),
+             head_side_text_height(head_side_panel_texts, true)))];
 function head_ir_position() =
   let (foot=ir_case_mount_foot_size())
   [-foot[0] / 2,
@@ -768,6 +770,112 @@ module head_side_panel_profile() {
 
 /**
   ─────────────────────────────────────────────────────────────────────────────
+  head_side_text_height
+  ─────────────────────────────────────────────────────────────────────────────
+  Return the maximum enabled lettering relief for a panel, in millimeters.
+  **Parameters:**
+  - `texts`: Complete main/tilted presets; defaults to the cover presets.
+  - `with_horn_mount`: Exclude tilted lettering for a panel with a horn recess.
+  **Behavior:**
+  Returns zero when head_side_text_enabled is false. Whitespace-only labels
+  contribute their configured height to this conservative bound.
+ */
+function head_side_text_height(texts=head_side_cover_texts,
+                                with_horn_mount=false) =
+  !head_side_text_enabled
+    ? 0
+    : max(concat([0], [for (key=with_horn_mount ? ["main"] : ["main", "tilted"])
+        let (spec=plist_get(key, texts))
+          if (plist_get("enabled", spec) && len(plist_get("text", spec)) > 0)
+            plist_get("height", spec)]));
+
+/**
+  ─────────────────────────────────────────────────────────────────────────────
+  head_side_text_zone
+  ─────────────────────────────────────────────────────────────────────────────
+  Return a lettering rectangle in the side panel's depth/height coordinates.
+  **Parameters:**
+  - `tilted`: Select the sloping-edge zone instead of the space between slots.
+  **Returns:**
+  Plist with `center` [X,Y], `size` [width,height], and `angle` in degrees.
+  The tilted baseline is parallel to the single-arm horn axis.
+ */
+function head_side_text_zone(tilted=false) =
+  tilted
+  ? let (a=[head_side_panel_curve_start, 0],
+         b=[head_side_panel_depth,
+            head_side_panel_curve_end - head_side_panel_bottom],
+         edge=b - a,
+         length=norm(edge),
+         along=edge / length,
+         inward=[-along[1], along[0]],
+         center=(a + b) / 2 + inward * 7 - along * 2,
+         height=6,
+         top=head_side_panel_curve_end + head_side_slot_y[0] - 1,
+         vertical_room=min(center[1] - 1, top - center[1])
+                       - height / 2 * abs(along[0]),
+         width=min(length - 14, 2 * vertical_room / abs(along[1])))
+    ["center", center,
+     "size", [width, height],
+     "angle", head_tilt_horn_angle("single") + 90]
+  : let (edge=(head_side_panel_depth - head_side_slot_span) / 2,
+         start=max(edge, head_front_flange_depth + 3),
+         end=head_side_panel_depth - edge,
+         bottom=head_side_panel_curve_end + head_side_slot_y[0]
+                + head_side_slot_width,
+         top=head_side_panel_curve_end + head_side_slot_y[1])
+    ["center", [(start + end) / 2, (bottom + top) / 2],
+     "size", [end - start, top - bottom],
+     "angle", 0];
+
+module _head_side_text(spec, tilted=false, with_horn_mount=false) {
+  txt = plist_get("text", spec);
+  if (plist_get("enabled", spec) && len(txt) > 0) {
+    zone = head_side_text_zone(tilted);
+    available = plist_get("size", zone) - 2 * plist_get("padding", spec);
+    font = plist_get("font", spec);
+    spacing = plist_get("spacing", spec);
+    requested_size = plist_get("size", spec);
+    height = plist_get("height", spec);
+    assert(min(available) > 0, "Text padding leaves no lettering area");
+    assert(height > 0 && spacing > 0,
+           "Text height and spacing must be positive");
+    assert(is_undef(requested_size)
+           || (is_num(requested_size) && requested_size > 0),
+           "Text size must be positive or undef for automatic fitting");
+    metrics = textmetrics(txt, size=1, font=font, spacing=spacing);
+    if (min(metrics.size) > 0) {
+      size = is_undef(requested_size)
+             ? min(available[0] / metrics.size[0],
+                   available[1] / metrics.size[1])
+             : requested_size;
+      assert(metrics.size[0] * size <= available[0] + 0.001
+             && metrics.size[1] * size <= available[1] + 0.001,
+             "Text exceeds its zone; reduce size or use size=undef");
+      center = plist_get("center", zone);
+      color(plist_get("color", spec)) {
+        translate([center[0], center[1],
+                   with_horn_mount ? head_side_panel_thickness : 0]) {
+          rotate([0, 0, plist_get("angle", zone)]) {
+            // The cover's outside face is Z=0, viewed from negative Z.
+            rotate([0, with_horn_mount ? 0 : 180, 0]) {
+              translate([0, 0, -0.01]) {
+                linear_extrude(height=height + 0.01, convexity=10) {
+                  translate(-size * (metrics.position + metrics.size / 2)) {
+                    text(txt, size=size, font=font, spacing=spacing);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+  ─────────────────────────────────────────────────────────────────────────────
   head_side_panel
   ─────────────────────────────────────────────────────────────────────────────
   Flat printable side panel with an outward-facing horn recess.
@@ -780,9 +888,12 @@ module head_side_panel_profile() {
   - `servo_horn_shape`, `servo_horn_cross_side_holes`: Arm arrangement and screw-arm selection for hardware and cutouts;
     undef uses the tilt horn plist.
   - `color`: Printed panel color.
+  - `texts`: Complete main/tilted presets; undef selects the named panel preset.
+  - `show_text`: Enable raised lettering in solid mode.
   **Behavior:**
-  X is head depth, Y is height, Z is outward thickness. The horn seat remains
-  head_horn_seat_thickness above the inside face. The driven panel uses
+  X is head depth and Y is height. The horn panel faces +Z; the cover faces
+  -Z with its outer face at Z=0. Anchors use the panel body, excluding relief.
+  The horn seat remains head_horn_seat_thickness above the inside face. The driven panel uses
   with_horn_mount=true; the opposite cover panel uses false.
  */
 module head_side_panel(anchor=[1, 1, 1],
@@ -793,7 +904,9 @@ module head_side_panel(anchor=[1, 1, 1],
                        show_servo_horn_bolt=false,
                        servo_horn_shape=undef,
                        servo_horn_cross_side_holes=undef,
-                       color="white") {
+                       color="white",
+                       texts=undef,
+                       show_text=head_side_text_enabled) {
 
   size = head_side_panel_size();
   h = size[2];
@@ -851,6 +964,17 @@ module head_side_panel(anchor=[1, 1, 1],
         slots();
       }
 
+      if (show_text) {
+        labels = is_undef(texts)
+                 ? (with_horn_mount ? head_side_panel_texts : head_side_cover_texts)
+                 : texts;
+        _head_side_text(plist_get("main", labels),
+                        with_horn_mount=with_horn_mount);
+        if (!with_horn_mount) {
+          _head_side_text(plist_get("tilted", labels), tilted=true);
+        }
+      }
+
       if (with_horn_mount && show_servo_horn) {
         head_tilt_horn(show_servo_horn_screws=show_servo_horn_screws,
                        show_servo_horn_bolt=show_servo_horn_bolt,
@@ -873,6 +997,8 @@ module head_side_panel(anchor=[1, 1, 1],
   - `servo_horn_shape`, `servo_horn_cross_side_holes`: Arm arrangement and screw-arm selection for hardware and cutouts;
     undef uses the tilt horn plist.
   - `color`: Printed panel color.
+  - `texts`: Complete main/tilted presets; undef selects the named panel preset.
+  - `show_text`: Enable raised lettering.
  */
 module head_side_panel_assembled(is_left=true,
                                  show_servo_horn=false,
@@ -880,18 +1006,26 @@ module head_side_panel_assembled(is_left=true,
                                  show_servo_horn_bolt=false,
                                  servo_horn_shape=undef,
                                  servo_horn_cross_side_holes=undef,
-                                 color="white") {
+                                 color="white",
+                                 texts=undef,
+                                 show_text=head_side_text_enabled) {
   side = is_left ? -1 : 1;
   translate([side * head_front_width / 2, -head_front_height / 2, 0]) {
     scale([side, 1, 1]) {
       rotate([0, 90, 0]) {
-        head_side_panel(with_horn_mount=!is_left,
-                        show_servo_horn=show_servo_horn,
-                        show_servo_horn_screws=show_servo_horn_screws,
-                        show_servo_horn_bolt=show_servo_horn_bolt,
-                        servo_horn_shape=servo_horn_shape,
-                        servo_horn_cross_side_holes=servo_horn_cross_side_holes,
-                        color=color);
+        translate([0, 0, is_left ? head_side_panel_thickness : 0]) {
+          scale([1, 1, is_left ? -1 : 1]) {
+            head_side_panel(with_horn_mount=!is_left,
+                            show_servo_horn=show_servo_horn,
+                            show_servo_horn_screws=show_servo_horn_screws,
+                            show_servo_horn_bolt=show_servo_horn_bolt,
+                            servo_horn_shape=servo_horn_shape,
+                            servo_horn_cross_side_holes=servo_horn_cross_side_holes,
+                            color=color,
+                            texts=texts,
+                            show_text=show_text);
+          }
+        }
       }
     }
   }
@@ -971,11 +1105,9 @@ module head_mount(head_color="white",
         if (show_bridge) {
           head_bridge_assembled();
         }
-        if (show_sides) {
-          head_side_panel_assembled(is_left=true, color=head_color);
-        }
       }
       if (show_sides) {
+        head_side_panel_assembled(is_left=true, color=head_color);
         head_side_panel_assembled(is_left=false,
                                   show_servo_horn=show_servo_horn,
                                   show_servo_horn_screws=show_servo_horn_screws,
@@ -1024,6 +1156,29 @@ module head_front_printable(anchor=[1, 1, 1],
 
 /**
   ─────────────────────────────────────────────────────────────────────────────
+  head_side_panel_printable
+  ─────────────────────────────────────────────────────────────────────────────
+  Place a side panel on Z=0 with its lettering and counterbores facing upward.
+  **Parameters:**
+  - `with_horn_mount`: Select the horn panel (true) or cover (false).
+  - `texts`: Complete main/tilted presets; undef selects the named panel preset.
+  - `show_text`: Enable raised lettering.
+ */
+module head_side_panel_printable(with_horn_mount=true,
+                                 texts=undef,
+                                 show_text=head_side_text_enabled) {
+  size = head_side_panel_size();
+  translate(with_horn_mount ? [0, 0, 0] : [size[0], 0, size[2]]) {
+    rotate([0, with_horn_mount ? 0 : 180, 0]) {
+      head_side_panel(with_horn_mount=with_horn_mount,
+                      texts=texts,
+                      show_text=show_text);
+    }
+  }
+}
+
+/**
+  ─────────────────────────────────────────────────────────────────────────────
   head_mount_printable
   ─────────────────────────────────────────────────────────────────────────────
   Lay out the front plate, top bridge, and two side panels on Z=0.
@@ -1037,22 +1192,13 @@ module head_mount_printable(show_bolts=false, show_nuts=false) {
     head_bridge(show_bolts=show_bolts, show_nuts=show_nuts);
   }
   for (i=[0, 1]) {
-    let (with_horn_mount = i == 1,
-         rotation = with_horn_mount ? 0 : 180,
-         size = head_side_panel_size(),
-         w = size[0],
-         h = size[2]) {
-      translate([i * (w + gap) + (with_horn_mount ? 0 : w),
-                 max(head_front_height, head_bridge_size()[1]) + gap,
-                 with_horn_mount ? 0 : h]) {
-        rotate([rotation, 0, rotation]) {
-          head_side_panel(with_horn_mount=with_horn_mount);
-        }
-      }
+    translate([i * (head_side_panel_size()[0] + gap),
+               max(head_front_height, head_bridge_size()[1]) + gap, 0]) {
+      head_side_panel_printable(with_horn_mount=i == 1);
     }
   }
 }
 
-head_mount(show_ir_case=true, show_frame_bolts=true);
+// head_mount(show_ir_case=true, show_frame_bolts=true);
 
-// head_mount_printable(show_bolts=false, show_nuts=false);
+head_mount_printable(show_bolts=false, show_nuts=false);

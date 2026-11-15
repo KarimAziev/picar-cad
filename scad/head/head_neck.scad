@@ -181,6 +181,8 @@ function _head_neck_frame_points() =
   let (profile=head_side_panel_outline(),
        half_w=head_front_width / 2,
        outer=half_w + head_side_panel_thickness,
+       relief=max(head_side_text_height(head_side_cover_texts),
+                  head_side_text_height(head_side_panel_texts, true)),
        h=head_front_height,
        pad=_head_neck_fastener_padding(head_frame_bolt_d),
        head_h=find_bolt_head_h(head_frame_bolt_d, "pan"),
@@ -192,7 +194,7 @@ function _head_neck_frame_points() =
                          head_bridge_depth]),
          [for (i=[1:len(profile) - 2],
                p=[profile[0], profile[i], profile[i + 1], profile[i + 1]],
-               x=[-outer, outer])
+               x=[-outer - relief, outer + relief])
            [x, p[1] - h / 2, p[0]]],
          [for (p=joint_points)
            each _head_neck_box([-outer - head_h, p[1] - h / 2 - pad, p[0] - pad],
@@ -685,7 +687,7 @@ module head_neck_base(show_tilt_servo=false,
               rotate([0, 180, 0]) {
                 pan_servo(show_servo_horn=show_pan_servo_horn,
                           show_servo_horn_bolt=true,
-                          servo_horn_rotation=pan_servo_rotation);
+                          servo_horn_rotation=-90);
               }
             }
           }

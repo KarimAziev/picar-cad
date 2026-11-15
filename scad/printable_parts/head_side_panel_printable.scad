@@ -6,4 +6,4 @@
  */
 use <../head/head_mount.scad>
 
-head_side_panel(with_horn_mount=true);
+head_side_panel_printable(with_horn_mount=true);

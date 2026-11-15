@@ -520,9 +520,42 @@ The head has four separately printable frame parts: a camera/front plate, an upp
 | Upper bridge to side panels | 4 × M3×12                   | 4 × M3 |
 | Front plate to side panels  | 4 × M3×12                   | 4 × M3 |
 
-The side panels are 4 mm thick. The driven panel’s outward face has the same cross-shaped horn recess profile as the chassis pan-servo mounting pad, aligned with the tilt horn. The floor beneath the horn is 2 mm thick; increasing `head_side_panel_thickness` deepens the recess without moving the horn seat. `head_frame_bolt_l` derives the bolt length from the panel/flange stack and nut thickness.
+The side panels are 4.5 mm thick. The driven panel’s outward face has a recess matching the configured tilt horn, with single and double arms aligned along the sloping panel edge. The floor beneath the horn is 2 mm thick; increasing `head_side_panel_thickness` deepens the recess without moving the horn seat. `head_frame_bolt_l` derives the bolt length from the panel/flange stack and nut thickness.
 
-Print [head_printable.scad](scad/printable_parts/head_printable.scad) for the four-part frame layout. Individual entry points are [head_front_printable.scad](scad/printable_parts/head_front_printable.scad), [head_bridge_printable.scad](scad/printable_parts/head_bridge_printable.scad), [head_side_panel_printable.scad](scad/printable_parts/head_side_panel_printable.scad), and [head_side_cover_printable.scad](scad/printable_parts/head_side_cover_printable.scad). Print one of each. Each entry places its bed face at Z=0. Side-panel recesses and front/top flanges face upward on the bed.
+Print [head_printable.scad](scad/head/printable/head_printable.scad) for the four-part frame layout. All individual head parts have entry points in [scad/head/printable/](scad/head/printable/):
+
+| Entry point                                                                              | Part                             |
+| ---------------------------------------------------------------------------------------- | -------------------------------- |
+| [head_front_printable.scad](scad/head/printable/head_front_printable.scad)               | Camera/front plate               |
+| [head_bridge_printable.scad](scad/head/printable/head_bridge_printable.scad)             | Upper bridge                     |
+| [head_side_panel_printable.scad](scad/head/printable/head_side_panel_printable.scad)     | Side panel with tilt horn recess |
+| [head_side_cover_printable.scad](scad/head/printable/head_side_cover_printable.scad)     | Opposite cover panel             |
+| [head_neck_printable.scad](scad/head/printable/head_neck_printable.scad)                 | Neck servo bracket               |
+| [head_ir_case_printable.scad](scad/head/printable/head_ir_case_printable.scad)           | IR enclosure with top-mount foot |
+| [head_ir_case_rail_printable.scad](scad/head/printable/head_ir_case_rail_printable.scad) | IR retaining rail                |
+
+Print one of each. Each entry places its bed face at Z=0. Side-panel lettering and counterbores, the horn recess, and front/bridge flanges face upward on the bed. `make printable` includes the head parts through the entry points in `scad/printable_parts/`.
+
+The front and bridge flanges have eight hex nut pockets. `head_frame_pocket_nut_d` specifies their diameter **across corners**, with a default of 6.53953 mm; `head_frame_pocket_nut_h` specifies their 2.49 mm depth.
+
+Both side panels carry raised **Ackermann PI** text between the horizontal slots. The cover also carries **Pi Explorer** along its sloping edge, parallel to the horn's single-arm axis. The text is black, bold, and raised 0.6 mm by default. `head_side_panel_texts` and `head_side_cover_texts` in [parameters.scad](scad/parameters.scad) independently select the `main` and `tilted` label presets. Tilted text is available only on panels without a horn recess.
+
+Each label exposes `enabled`, `text`, `font`, `color`, `spacing`, `size`, `height`, and `padding`. Set `head_side_text_enabled=false` to hide all lettering, or set a label's `enabled=false` or `text=""` to hide that label. `size=undef` fits the measured glyph bounds within the available area, preserving proportions. A numeric `size` uses OpenSCAD's text-size units and must fit within that area. `padding=[horizontal, vertical]` reserves a margin in millimeters. Fonts must be installed on the rendering machine. Color appears in previews and color-aware exports; STL contains the raised geometry only.
+
+Customize a side by merging its complete nested presets at the configuration site, for example:
+
+```scad
+head_side_cover_texts = [
+  "main", plist_merge(head_side_text_default_spec,
+                       ["text", "Rover 01",
+                        "font", "Liberation Sans:style=Italic",
+                        "spacing", 1.1,
+                        "size", 2.5,
+                        "color", "black"]),
+  "tilted", plist_merge(head_side_tilted_text_default_spec,
+                         ["text", "Explore more"])
+];
+```
 
 Mount the cameras to the front plate, then bolt both side panels to its flanges with the nuts accessible from inside. Attach the IR enclosure to the upper bridge before installing the bridge. Seat the bridge over the panels and install its four side bolts. `show_frame_bolts` and `show_frame_nuts` display these fasteners in `head_mount` and `head_neck`.
 
