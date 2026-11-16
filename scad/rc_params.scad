@@ -858,7 +858,7 @@ front_upper_suspension_holder_pin_barrel_h         = 6.6;
 front_upper_suspension_holder_grab_screw_d         = 3.1;
 
 // Steering-plate lugs: radial wall, through-hole diameter, and X center spacing.
-front_upper_suspension_holder_steering_mount_pad   = 2.25;
+front_upper_suspension_holder_steering_mount_pad   = 0.75;
 front_upper_suspension_holder_steering_bolt_d      = m3_hole_dia;
 front_upper_suspension_holder_steering_bolt_spacing = 48;
 

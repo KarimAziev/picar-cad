@@ -231,7 +231,7 @@ module upper_steering_plate(anchor=[1, 1, 1],
                 start_z = p[2] - upper_steering_plate_base_z();
                 translate([p[0], p[1], start_z]) {
                   foot_d = i < 2
-                           ? bellcrank_post_od
+                           ? bellcrank_idler_bearing_d + 0.4
                            : i < 4
                              ? upper_steering_panel_boss_od
                              : holder_d;
