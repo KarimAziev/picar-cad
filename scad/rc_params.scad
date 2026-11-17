@@ -1685,17 +1685,22 @@ multi_lipo_packs_case                              = ["lipo_packs", lipo_packs,
                                                       "bore_h", chassis_counterbore_h,
                                                       "sink", false];
 
-// Rear harness: holes accept the complete insulated ring terminal end-first.
+// Rear harness: requires split_rear_suspension=false and a bare step_down.
+// Holes accept the complete insulated ring terminal end-first. entry_offset is
+// native chassis XY; entry_return_axis="x" points outward from the fuse panel.
 rear_power_wiring                                  = ["enabled", false,
                                                       "d", 3.8,
                                                       "hole_d", 12,
                                                       "black_holes", true,
+                                                      "entry_return_axis", "x",
+                                                      "entry_offset", [0, -1],
                                                       "hole_gap", 3,
                                                       "fuse_hole_columns", 2,
-                                                      "fuse_outlet", true,
+                                                      "fuse_hole_rows", 1,
+                                                      "fuse_outlet", false,
                                                       "fuse_outlet_edge_margin", 12,
                                                       "terminal_clearance", 2,
-                                                      "converter_run", 40,
+                                                      "converter_run", 33,
                                                       "under_z", -8,
                                                       "ring_terminal", power_ring_terminal_plist];
 

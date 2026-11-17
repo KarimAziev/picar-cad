@@ -262,3 +262,5 @@ module upper_steering_plate(anchor=[1, 1, 1],
     }
   }
 }
+
+upper_steering_plate();

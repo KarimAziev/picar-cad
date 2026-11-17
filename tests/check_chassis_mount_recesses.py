@@ -58,10 +58,11 @@ def main() -> None:
     printable = checks.one_solid("front_printable")
     layer = checks.one_solid("front_first_layer")
     np.testing.assert_allclose(printable.bounds[0, 2], 0, atol=1e-6)
+    # The rear edge includes the frame's 0.02 mm boolean overlap.
     np.testing.assert_allclose(layer.bounds[:, :2],
-                               [[-32.15, -33.75], [32.15, 55.8]], atol=1e-5)
+                               [[-32.15, -33.77], [32.15, 55.8]], atol=1e-5)
     print("PASS 4 mm mounting floors, full-height pin spine, open maintenance hole, "
-          "four clear front poses, bump comparison, rear joint clearance "
+          "four clear rigid-hardware poses, bump comparison, rear joint clearance "
           "and connected first layer")
 
 

@@ -66,7 +66,7 @@ hole_probes(specs, label_mode="none", corner_r=0);
         body = render('hole_probes(specs, part="body");')
         raised = render('hole_probes(specs);')
         assert connected_components(mesh) == 1
-        assert abs(z_bounds(mesh)[1] - 3.2) < 0.00001
+        assert abs(z_bounds(mesh)[1] - 3.4) < 0.00001
         labels = render('hole_probes(specs, part="labels");')
         assert abs(z_bounds(mesh)[0] - 3) < 0.00001
         assert abs(raised - body - labels) < 0.0001
@@ -75,7 +75,7 @@ hole_probes(specs, label_mode="none", corner_r=0);
         assert connected_components(mesh) == 1
         assert abs(body - engraved - labels) < 0.0001
         render('''
-p = hole_probes_layout(specs, label_mode="engraved");
+p = hole_probes_layout(specs, label_mode="engraved", text_size=3.5);
 size = plist_get("size", p);
 difference() {
   difference() {

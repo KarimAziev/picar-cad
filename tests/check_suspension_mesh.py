@@ -87,23 +87,25 @@ def assert_no_interference(mesh: trimesh.Trimesh | None, part: str) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    # Split plates expose mating joints and enable assembly separation.
     for part in ("front", "rear"):
-        one_solid(part)
+        one_solid(part, split_front_chassis=True)
     for wide in (False, True):
         for part in ("male", "female"):
-            one_solid(part, name=f"{part}-{wide}", wide=wide)
+            one_solid(part, name=f"{part}-{wide}", wide=wide,
+                      split_front_chassis=True)
         collision = export("joint_collision", name=f"joint_collision-{wide}",
-                           empty=True, wide=wide)
+                           empty=True, wide=wide, split_front_chassis=True)
         assert_no_interference(collision, f"joint_collision-{wide}")
     for part in ("front_collision",):
-        collision = export(part, empty=True)
+        collision = export(part, empty=True, split_front_chassis=True)
         assert_no_interference(collision, part)
     print("PASS compact/wide joints and complete frames: no solid interference")
 
-    base = one_solid("placed_rear", name="spacing-zero")
+    base = one_solid("placed_rear", name="spacing-zero", split_front_chassis=True)
     for spacing in (10, 20):
         moved = one_solid("placed_rear", name=f"spacing-{spacing}",
-                          front_spacing=spacing)
+                          front_spacing=spacing, split_front_chassis=True)
         np.testing.assert_allclose(moved.bounds - base.bounds,
                                    [[0, -spacing, 0]] * 2, atol=1e-5)
         np.testing.assert_allclose(moved.volume, base.volume, atol=1e-5)

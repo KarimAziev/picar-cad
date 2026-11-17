@@ -54,7 +54,7 @@ echo("PASS: bumper mounting datums, reference sizes and shared fit parameters");
 required = front_chassis_bumper_min_extension();
 assert(abs(front_chassis_front_frame_start_y(extension="auto")
            - front_chassis_front_frame_start_y(extension=0) - required) < 1e-8);
-assert(required > 13.9 && required < 14);
+assert(abs(required - 14.152) < 0.001);
 assert(abs(front_chassis_bumper_min_extension(tilt_range=[-90, 90])
            - front_chassis_bumper_min_extension(tilt_range=[-90, head_neck_lower_tilt_stop()])) < 1e-8);
 // A circular sweep against a horizontal segment peaks at its interior.
@@ -65,7 +65,8 @@ assert(abs(front_bumper_profile_front_y([[-4, -4], [4, 4]], 5)
            - 5 * sqrt(2)) < 1e-8);
 assert(front_chassis_bumper_min_extension(clearance=0) < required);
 assert(front_chassis_bumper_min_extension(clearance=4) > required);
-assert(front_chassis_bumper_min_extension(tilt_range=[0, 20]) < required);
+// A restricted range may still contain the pose requiring maximum clearance.
+assert(front_chassis_bumper_min_extension(tilt_range=[0, 20]) <= required + 1e-8);
 assert(front_chassis_bumper_min_extension(plist_merge(front_bumper_plist, ["post_d", 10])) > required);
 assert(front_chassis_bumper_min_extension(plist_merge(front_bumper_plist, ["foam_h", 30,
                                                                            "bolt_l", 39])) >= required);

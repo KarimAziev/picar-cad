@@ -74,9 +74,9 @@ def main() -> None:
     export("holder-slots", part="holder_slots", empty=True)
     contact = export("holder-contact", part="holder_contact", components=2)
     assert contact is not None
-    # Both lug faces support annular bearing probes inset by 0.05 mm.
+    # The 3.2 mm bores have 0.75 mm radial walls; probes inset both edges by 0.05 mm.
     np.testing.assert_allclose(contact.volume,
-                               2 * np.pi * (3.8**2 - 1.65**2) * 0.1, rtol=0.002)
+                               2 * np.pi * (2.3**2 - 1.65**2) * 0.1, rtol=0.002)
     export("shifted-holder-bores", part="mount_bores", empty=True,
            front_upper_suspension_holder_steering_bolt_spacing=50,
            front_upper_suspension_holder_steering_mount_pad=2.5,

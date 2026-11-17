@@ -26,7 +26,8 @@ module front_plates() {
   front_chassis_head_frame();
   front_chassis_rear_frame(debug=false);
 }
-module front_hardware() {
+// Mounting clearance concerns rigid hardware; socket leads are illustrative.
+module front_hardware(show_wiring=false) {
   translate([0, 0, suspension_chassis_mount_h]) {
     front_suspension_assembly(solve_linkage=true,
                               lower_arm_angle=arm_angle,
@@ -36,7 +37,8 @@ module front_hardware() {
                                   show_steering_servo_chassis_bolt=false,
                                   show_steering_servo_chassis_bolt_nut=false,
                                   show_steering_servo_bracket_bolt=false,
-                                  show_steering_servo_bracket_bolt_nut=false);
+                                  show_steering_servo_bracket_bolt_nut=false,
+                                  show_steering_servo_wiring=show_wiring);
     }
   }
 }
@@ -69,7 +71,7 @@ if (part == "rear_collision") {
 }
 if (part == "view") {
   front_plates();
-  front_hardware();
+  front_hardware(show_wiring=true);
 }
 if (part == "plates_view") {
   front_plates();

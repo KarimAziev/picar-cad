@@ -10,6 +10,7 @@ use <../scad/components/step_down_enclosure/step_down_voltage_enclosure.scad>
 use <../scad/lib/enclosure_panels.scad>
 use <../scad/lib/functions.scad>
 use <../scad/lib/plist.scad>
+use <../scad/placeholders/bolt.scad>
 use <../scad/placeholders/heat_insert_nut.scad>
 use <../scad/suspension/rear_chassis/computed_params.scad>
 
@@ -208,17 +209,26 @@ taper = heat_insert_nut_props(["h", 5,
                                "use_taper", true]);
 assert(abs(plist_get("slot_d", taper) - 3.8) < 1e-6);
 assert(plist_get("bore_h", taper) == 0);
-large_insert = step_down_enclosure_props(plist_merge(step_down_enclosure_plist,
-                                                     ["inner_size", ["110%", "110%", "100%"],
-                                                      "insert", plist_merge(insert_preset,
-                                                                            ["d", 4.6,
-                                                                             "flang_d", 5.6,
-                                                                             "h", 8,
-                                                                             "hole_d", 3])]));
+large_insert = step_down_enclosure_props(step_down_enclosure_m3_plist);
 assert(abs(plist_get("boss_d", large_insert) - 8.6) < 1e-6);
 assert(abs(plist_get("insert_depth", large_insert) - 8.3) < 1e-6);
 assert(abs(plist_get("lid_bolt_d", large_insert) - 3.2) < 1e-6);
 assert(plist_get("lid_bolt_l", large_insert) == 10.4);
+large_texts = plist_get("texts", large_insert);
+assert([for (label = large_texts) plist_get("text", label)]
+       == [for (label = plist_get("texts", p)) plist_get("text", label)]);
+for (label = large_texts, screw = plist_get("lid_positions", large_insert)) {
+  bounds = _power_enclosure_text_bounds(label);
+  body = plist_get("body_size", large_insert);
+  text_center = bounds[0] + bounds[1] / 2 - [body[0], body[1]] / 2;
+  insert = plist_get("insert", large_insert);
+  head_d = find_bolt_head_d(plist_get("hole_d", insert),
+                             plist_get("bolt_head_type", insert));
+  clearance = _power_enclosure_rect_distance(text_center, bounds[1],
+                                              [screw[0], screw[1]]) - head_d / 2;
+  assert(clearance >= 0.5, "M3 lid labels must clear screw heads by at least 0.5 mm");
+}
+
 tall_insert = step_down_enclosure_props(plist_merge(step_down_enclosure_plist,
                                                     ["insert", plist_merge(insert_preset,
                                                                            ["h", 24])]));

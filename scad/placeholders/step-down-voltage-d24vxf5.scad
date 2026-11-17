@@ -92,8 +92,8 @@ module step_down_voltage_regulator(plist=step_down_voltage_plist,
                                    size_key="placeholder_size",
                                    bolt_visible_h=2,
                                    show_bolt=true,
-                                   show_terminal_vout=true,
-                                   show_terminal_vin=true,
+                                   show_terminal_vout=undef,
+                                   show_terminal_vin=undef,
                                    slot_mode=false,
                                    slot_thickness=2,
                                    center=true,
@@ -160,12 +160,10 @@ module step_down_voltage_regulator(plist=step_down_voltage_plist,
                                   placeholder_size);
   screw_terminal_vin_pl = plist_get("plist", vin);
   screw_terminal_vout_pl = plist_get("plist", vout);
-  show_terminal_vin = plist_get("show_terminal_vin",
-                                screw_terminal_vin_pl,
-                                true);
-  show_terminal_vout = plist_get("show_terminal_vout",
-                                 screw_terminal_vout_pl,
-                                 true);
+  terminal_vin_visible = with_default(show_terminal_vin,
+                                      plist_get("show_terminal_vin", plist));
+  terminal_vout_visible = with_default(show_terminal_vout,
+                                       plist_get("show_terminal_vout", plist));
   surface_mount_chips = plist_get("surface_mount_chips", plist, []);;
   can_capacitors = plist_get("can_capacitors", plist, []);;
 
@@ -227,7 +225,7 @@ module step_down_voltage_regulator(plist=step_down_voltage_plist,
             }
           }
 
-          if (show_terminal_vout) {
+          if (terminal_vout_visible) {
             translate(plist_get("pos", vout)) {
               rotate([0, 0, plist_get("rotation", vout)]) {
                 screw_terminal_from_plist(screw_terminal_vout_pl,
@@ -235,7 +233,7 @@ module step_down_voltage_regulator(plist=step_down_voltage_plist,
               }
             }
           }
-          if (show_terminal_vin) {
+          if (terminal_vin_visible) {
             translate(plist_get("pos", vin)) {
               rotate([0, 0, plist_get("rotation", vin)]) {
                 screw_terminal_from_plist(screw_terminal_vin_pl,
@@ -439,7 +437,7 @@ function step_down_mount_props(pl=step_down_voltage_plist) =
        terminals = [for (input = [true, false])
          let (t = plist_get(input ? "vin" : "vout", pl))
              if (plist_get(input ? "show_terminal_vin" : "show_terminal_vout",
-                           t, !input))
+                           pl, !input))
                let (props = step_down_terminal_props(t, board, input),
                     pos = plist_get("pos", props),
                     size = plist_get("size", props))

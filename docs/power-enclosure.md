@@ -136,17 +136,17 @@ The lid hole adds `insert_mount.bolt_clearance` to `insert.hole_d`.
 length is lid thickness plus insert length; select a suitable stock length for
 assembly. The screw must reach the insert without exceeding the pocket depth.
 
+`step_down_enclosure_m3_plist` provides a 110% XY cavity with 4.6 mm diameter,
+8 mm long M3 inserts. Its complete `3V SCL SDA` label uses 1.9 mm text size,
+leaving at least 0.5 mm between the label bounds and the lid screw heads. The
+other electrical labels retain their configured typography.
+
 ```scad
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_plist,
-                    ["inner_size", ["110%", "110%", "100%"],
-                     "insert", plist_merge(plist_get("insert", step_down_enclosure_plist),
-                                           ["d", 4.6,
-                                            "flang_d", 5.6,
-                                            "h", 8,
-                                            "hole_d", 3]),
-                     "insert_mount", plist_merge(plist_get("insert_mount", step_down_enclosure_plist),
-                                                 ["bolt_l", 10])]));
+  plist=plist_merge(step_down_enclosure_m3_plist,
+                    ["insert_mount", plist_merge(
+                      plist_get("insert_mount", step_down_enclosure_m3_plist),
+                      ["bolt_l", 10])]));
 ```
 
 Insert diameter has no fixed maximum. A larger boss must still fit between the

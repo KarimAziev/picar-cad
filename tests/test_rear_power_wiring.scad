@@ -11,11 +11,17 @@ use <../scad/lipo_pack_case/lid_equipment.scad>
 use <../scad/lipo_pack_case/lid_wiring.scad>
 use <../scad/lipo_pack_case/multi_lipo_pack_lid.scad>
 use <../scad/placeholders/crimp_terminals/ring_terminal.scad>
-use <../scad/suspension/rear_chassis/rear_power_wiring.scad>
+use <../scad/placeholders/step-down-voltage-d24vxf5.scad>
+include <../scad/suspension/rear_chassis/rear_power_wiring.scad>
+
+split_rear_suspension = false;
 
 layout        = rear_chassis_layout(equipment=[["kind", "step_down",
                                                 "component", step_down_voltage_plist,
-                                                "rotation", -90]]);
+                                                "rotation", -90,
+                                                "zone", "auto",
+                                                "position", undef,
+                                                "count", 1]]);
 config        = plist_merge(rear_power_wiring,
                             ["enabled", true,
                              "fuse_outlet", false]);
@@ -69,6 +75,16 @@ assert(plist_get("hole_d", p) > max(plist_get("od", ring), plist_get("max_w", ri
 assert(abs(norm(plist_get("ring_bore", p) - plist_get("input_ports", p)[0])
            - plist_get("t", ring) / 2) < 1e-6);
 assert(min([for (pt = plist_get("converter_path", p)) pt[2]]) == -8);
-assert(!plist_get("enabled", rear_power_wiring_props(layout, ["enabled", false])));
+assert(!plist_get("enabled", rear_power_wiring_props(layout,
+                          plist_merge(config, ["enabled", false]))));
 assert(!plist_get("enabled", rear_power_wiring_props(plist_put("power_case", undef, layout))));
 echo("PASS fixed chassis, unchanged lid meters/lidar, rotated power circuit and terminal-sized passages");
+
+// Hidden terminals contribute no footprint, even with an outward offset.
+terminal_board = plist_merge(step_down_voltage_plist,
+                              ["vin", plist_merge(plist_get("vin", step_down_voltage_plist),
+                                                   ["x_offset", -20])]);
+without_input = step_down_mount_props(terminal_board);
+with_input = step_down_mount_props(plist_merge(terminal_board,
+                                                ["show_terminal_vin", true]));
+assert(plist_get("size", with_input)[0] > plist_get("size", without_input)[0]);

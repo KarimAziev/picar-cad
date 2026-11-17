@@ -17,7 +17,7 @@ def main() -> None:
     assert len(shells) == 2
     for shell in shells:
         assert shell.is_watertight
-        np.testing.assert_allclose(shell.extents, [4, 8.8, 6], atol=1e-5)
+        np.testing.assert_allclose(shell.extents, [5, 9, 6], atol=1e-5)
     np.testing.assert_allclose(shells[0].volume, shells[1].volume, atol=1e-5)
     checks.assert_no_interference(
         checks.export("servo_cables", name="servo-cables-split", empty=True,

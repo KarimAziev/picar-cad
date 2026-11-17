@@ -7,11 +7,16 @@
 include <../scad/suspension/rear_chassis/computed_params.scad>
 
 use <../scad/suspension/front_chassis/front_chassis_joint.scad>
-use <../scad/suspension/rear_chassis/rear_power_wiring.scad>
+include <../scad/suspension/rear_chassis/rear_power_wiring.scad>
+
+split_rear_suspension = false;
 
 layout      = rear_chassis_layout(equipment=[["kind", "step_down",
                                               "component", step_down_voltage_plist,
-                                              "rotation", -90]]);
+                                              "rotation", -90,
+                                              "zone", "auto",
+                                              "position", undef,
+                                              "count", 1]]);
 config      = plist_merge(rear_power_wiring,
                           ["enabled", true,
                            "fuse_outlet", false]);
@@ -26,12 +31,15 @@ passages    = rear_fuse_wire_passages(layout,
                                       plist_put("fuse_outlet", true, config));
 holes       = plist_get("holes", passages);
 assert(norm(plist_get("size", layout) - [152.26, 152.99, 6]) < 1e-6);
-assert(len(holes) == 4);
+assert(len(holes) == 1);
 assert(plist_get("hole_d", wiring) == 12);
-assert(norm(holes[0] - [-45.8254, -72.44, 0]) < 0.0001);
-assert(norm(holes[3] - [-60.8254, -57.44, 0]) < 0.0001);
-assert(abs(norm(holes[1] - holes[0]) - 15) < 1e-6);
-assert(abs(norm(holes[2] - holes[0]) - 15) < 1e-6);
+assert(norm(holes[0] - [-60.8254, -73.44, 0]) < 0.0001);
+assert(_rear_wire_opening_fits(holes[0], [12, 12, 0], layout, [], 2, round=true));
+// The taper and the suspension connection limit the available passage rows.
+assert(!_rear_wire_opening_fits([-45.8254, -57.44, 0], [12, 12, 0],
+                                layout, [], 2, round=true));
+assert(!_rear_wire_opening_fits([-60.8254, -72.44, 0], [12, 12, 0],
+                                layout, [], 2, round=true));
 assert(norm(plist_get("outlet_size", passages) - [54.58, 7.5, 0]) < 0.0001);
 assert(plist_get("outlet_r", passages) == 3);
 outlet_pos  = plist_get("outlet_pos", passages);
@@ -58,12 +66,14 @@ assert(plist_get("converter_path", disabled) == plist_get("converter_path", wiri
 assert(plist_get("holes", plist_get("fuse_passages", disabled)) == []);
 assert(plist_get("outlet_size", plist_get("fuse_passages", disabled)) == [0, 0, 0]);
 
-// An occupied outer column retains the inner pair of wire passages.
-obstacle    = [holes[2] - [6, 6, 0], holes[3] + [6, 6, 0]];
-limited     = rear_fuse_wire_passages(layout,
-                                      panel,
-                                      plist_get("holes", wiring),
-                                      plist_get("hole_d", wiring),
-                                      [obstacle]);
-assert(plist_get("holes", limited) == [holes[0], holes[1]]);
-echo("PASS four 12 mm passages, two-hole fallback, rounded outlet and fixed mount datums");
+// An occupied outer column retains the inner passage on a clear deck region.
+two_columns = plist_merge(config, ["black_holes", false]);
+source_holes = [[-15, -83, 0]];
+clear = rear_fuse_wire_passages(layout, panel, source_holes, 12, [], two_columns);
+clear_holes = plist_get("holes", clear);
+assert(len(clear_holes) == 2);
+obstacle = [clear_holes[1] - [6, 6, 0], clear_holes[1] + [6, 6, 0]];
+limited = rear_fuse_wire_passages(layout, panel, source_holes, 12,
+                                  [obstacle], two_columns);
+assert(plist_get("holes", limited) == [clear_holes[0]]);
+echo("PASS 12 mm passage, column fallback, outline containment and fixed mount datums");

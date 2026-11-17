@@ -21,6 +21,7 @@ use <{ROOT}/scad/lib/enclosure_panels.scad>
 use <{ROOT}/scad/lib/slots.scad>
 use <{ROOT}/scad/placeholders/heat_insert_nut.scad>
 use <{ROOT}/scad/lib/transforms.scad>
+use <{ROOT}/scad/lib/text.scad>
 use <{ROOT}/scad/components/step_down_enclosure/step_down_voltage_enclosure.scad>
 lid_preset = plist_get("lid", step_down_enclosure_plist);
 walls_preset = plist_get("walls", step_down_enclosure_plist);
@@ -66,6 +67,25 @@ def main() -> None:
             if empty:
                 assert mesh_volume(mesh) < 0.00001, (mesh_volume(mesh), log)
             return log
+
+        for preset in ("step_down_enclosure_plist", "step_down_enclosure_m3_plist"):
+            labels = f'''q=step_down_enclosure_props({preset});
+body=plist_get("body_size",q);
+assert([for(label=plist_get("texts",q)) plist_get("text",label)]
+       == ["-IN+", "3V SCL SDA", "OUT"]);
+module labels() {{
+  translate([-body[0]/2,-body[1]/2,body[2]]) {{
+    for(label=plist_get("texts",q)) {{text_from_plist(plist=label);}}
+  }}
+}}
+'''
+            render(labels + 'labels();')
+            assert mesh_volume(mesh) > 1, preset
+            render(labels + '''intersection() {
+  labels();
+  _power_enclosure_fasteners(q);
+}''', empty=True)
+        print("PASS complete default/M3 lid lettering clears installed screw heads", flush=True)
 
         log = render('echo(raised=plist_get("text_mode",plist_get("lid",p)) == "raised"); '
                      '_power_enclosure_lid(p);')
@@ -373,13 +393,7 @@ intersection() {{
               flush=True)
 
         for config in (
-            '''plist_merge(step_down_enclosure_plist,
-            ["inner_size", ["110%", "110%", "100%"],
-             "insert", plist_merge(insert_preset,
-                                   ["d", 4.6,
-                                    "flang_d", 5.6,
-                                    "h", 8,
-                                    "hole_d", 3])])''',
+            'step_down_enclosure_m3_plist',
             '''plist_merge(step_down_enclosure_plist,
             ["insert", plist_merge(insert_preset,
                                    ["use_taper", true])])''',

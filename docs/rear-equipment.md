@@ -39,14 +39,14 @@ assembly rotations before interpreting PCB directions.
 
 ## Entry options
 
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `kind` | Required | `voltmeter`, `step_down`, `step_down_enclosure`, or `perf_board` |
-| `component` | Required | Complete hardware or enclosure preset from `scad/parameters.scad` |
-| `zone` | `"auto"` | `"left"`, `"right"`, or first available zone |
-| `rotation` | `0` | Any Z rotation in degrees; 90/270 exchange width and length |
-| `count` | `1` | Positive integer; repeated copies are placed independently |
-| `position` | Automatic | Optional `[x,y]` fractions from 0 to 1 within the zone |
+| Key         | Default   | Meaning                                                           |
+| ----------- | --------- | ----------------------------------------------------------------- |
+| `kind`      | Required  | `voltmeter`, `step_down`, `step_down_enclosure`, or `perf_board`  |
+| `component` | Required  | Complete hardware or enclosure preset from `scad/parameters.scad` |
+| `zone`      | `"auto"`  | `"left"`, `"right"`, or first available zone                      |
+| `rotation`  | `0`       | Any Z rotation in degrees; 90/270 exchange width and length       |
+| `count`     | `1`       | Positive integer; repeated copies are placed independently        |
+| `position`  | Automatic | Optional `[x,y]` fractions from 0 to 1 within the zone            |
 
 `position=[0,0]` aligns the rotated envelope to the minimum-X/minimum-Y corner;
 `[1,1]` aligns to the maximum corner; `[0.5,0.5]` centers it. The envelope stays
@@ -141,9 +141,29 @@ The optional ring-terminal deck harness supports bare `step_down` entries. The
 combined enclosure uses its own cable exits; the production preset has
 `rear_power_wiring.enabled=false`.
 
+The deck harness requires `split_rear_suspension=false`: its passages cross the
+solid connection between the equipment deck and suspension mount. Configure
+these settings in `scad/rc_params.scad` and select this complete rear equipment
+entry in `scad/parameters.scad`:
+
+```scad
+split_rear_suspension = false;
+// Set enabled=true in the rear_power_wiring preset.
+rear_equipment_specs = [["kind", "step_down",
+                         "component", step_down_voltage_plist,
+                         "zone", "auto",
+                         "position", undef,
+                         "rotation", -90,
+                         "count", 1]];
+```
+
+The regulator preset has `show_terminal_vin=false` for the ring connection and
+`show_terminal_vout=true`. These top-level flags control both the rendered
+terminals and their mounting envelope.
+
 `rear_power_wiring` controls the three positive WAGO-to-fuse leads, the innermost
 fuse's red converter supply and the chassis passages. The supply goes down near
-the motor, runs below the chassis at Z=-8 mm, and emerges 40 mm beyond the
+the motor, runs below the chassis at Z=-8 mm, and emerges 33 mm beyond the
 converter input holes. It terminates in the shared `power_ring_terminal_plist`
 placeholder. The black return is deferred; its adjacent passages are present.
 
@@ -151,13 +171,20 @@ placeholder. The black return is deferred; its adjacent passages are present.
   width plus twice `terminal_clearance` requires more room.
 - `black_holes=true` adds a second passage at each end, with `hole_gap=3` mm of
   material between holes. Set it to false for only the two red-wire passages.
-- `converter_run=40` reserves the terminal length and its wire approach.
+- `entry_return_axis="x"` places the fuse-side return outward along X.
+  `entry_offset=[0,-1]` shifts both entry passages toward native -Y.
+- `fuse_hole_columns=2` requests up to two optional outward columns;
+  `fuse_hole_rows=1` gives one hole per column. The default bare-regulator layout
+  fits one column, in addition to its four main passages.
+- `fuse_outlet=false` omits the optional rectangular outlet in this loadout.
+- `converter_run=33` reserves the terminal length and its wire approach.
 - `under_z=-8` is the wire center below the chassis underside.
 - `rear_chassis(show_power_wiring=false)` hides both harnesses while retaining
   all passages. `rear_power_wiring.enabled=false` disables the deck harness and
   its passages together.
 
-The holes are checked against the existing deck boundary, motor, panel,
+The holes and their solid lands are checked against the actual plate outline,
+suspension joining band, motor, panel,
 electronics and support columns. Invalid placements assert without enlarging
 the chassis. The default plate envelope remains 152.26 × 152.99 × 6 mm.
 

@@ -2281,6 +2281,23 @@ step_down_enclosure_plist                            = ["step_down_voltage", ste
                                                         "color_alpha", undef,
                                                         "lid_color_alpha", undef];
 
+// Enlarged cavity and M3 lid inserts. The +X end label keeps 0.5 mm or more
+// between its complete text bounds and the lid screw heads.
+step_down_enclosure_m3_plist =
+  plist_merge(step_down_enclosure_plist,
+               ["inner_size", ["110%", "110%", "100%"],
+                "insert", plist_merge(plist_get("insert", step_down_enclosure_plist),
+                                      ["d", 4.6,
+                                       "flang_d", 5.6,
+                                       "h", 8,
+                                       "hole_d", 3]),
+                "lid", plist_merge(plist_get("lid", step_down_enclosure_plist),
+                                   ["texts", [for (label = plist_get("texts",
+                                                                   plist_get("lid", step_down_enclosure_plist)))
+                                     plist_get("text", label) == "3V SCL SDA"
+                                     ? plist_merge(label, ["size", 1.9])
+                                     : label]])]);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Servo horn
 // ─────────────────────────────────────────────────────────────────────────────

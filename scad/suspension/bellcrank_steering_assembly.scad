@@ -3,6 +3,8 @@
   *
   * This module showcases the assembly of the bellcrank drive, bellcrank idler,
   * center link, and steering servo.
+  * show_steering_servo_wiring toggles the placeholder socket leads; these
+  * illustrate the wire exit and do not specify an installed harness route.
   *
   * Author: Karim Aziiev <karim.aziiev@gmail.com>
   * License: GPL-3.0-or-later
@@ -61,7 +63,8 @@ module bellcrank_steering_assembly(show_bellcrank_drive=show_bellcrank_drive,
                                    show_steering_servo_encoder_bracket=show_steering_servo_encoder_bracket,
                                    show_steering_servo_magnet=show_steering_servo_magnet,
                                    steering_servo_angle=steering_servo_angle,
-                                   steering_servo_spacing=steering_servo_spacing) {
+                                   steering_servo_spacing=steering_servo_spacing,
+                                   show_steering_servo_wiring=true) {
 
   bellcrank_assembly(show_bellcrank_drive=show_bellcrank_drive,
                      show_bellcrank_drive_idler_lever=show_bellcrank_drive_idler_lever,
@@ -88,7 +91,8 @@ module bellcrank_steering_assembly(show_bellcrank_drive=show_bellcrank_drive,
                                       show_encoder_bracket=show_steering_servo_encoder_bracket,
                                       show_magnet=show_steering_servo_magnet,
                                       steering_servo_angle=steering_servo_angle,
-                                      center_y=false);
+                                      center_y=false,
+                                      show_servo_wiring=show_steering_servo_wiring);
     }
   }
 }

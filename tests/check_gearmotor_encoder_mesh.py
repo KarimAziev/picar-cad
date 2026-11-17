@@ -60,7 +60,7 @@ use <{ROOT}/scad/motor_brackets/rc/util.scad>
 use <{ROOT}/scad/lib/plist.scad>
 use <{ROOT}/scad/motor_brackets/rc/driveshaft_magnet_sleeve.scad>
 use <{ROOT}/scad/motor_brackets/rc/gearbox_boss.scad>
-p=gearmotor_bracket_compute_params();
+p=gearmotor_bracket_compute_params(use_boss_pockets=true);
 p_flat = gearmotor_bracket_compute_params(use_boss_pockets=false);
 e=plist_get("encoder_mount",p);
 assert(plist_get("pcb_back",e)[0] == motor_encoder_x_offset);

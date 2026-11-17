@@ -76,9 +76,9 @@ def main() -> None:
                    "      translate([bolt_holes_x, 0, 0]) {\n"
                    "        sphere(r=0.345678, $fn=8);")
         instrument(root, "suspension/wishbone_arms/barrel_hinge.scad",
-                   "            circle(r=hole_r, $fn=$preview ? 20 : 360);",
-                   "            circle(r=hole_r, $fn=$preview ? 20 : 360);\n"
-                   "            sphere(r=0.678912, $fn=8);")
+                   "              circle(r=hole_r, $fn=is_undef(fn) ? ($preview ? 20 : 360) : fn);",
+                   "              circle(r=hole_r, $fn=is_undef(fn) ? ($preview ? 20 : 360) : fn);\n"
+                   "              sphere(r=0.678912, $fn=8);")
         # The real component entry, using its explicit diagnostic controls.
         entry = root / "scad/suspension/steering_characterization/articulated.scad"
         reference_hinges = None

@@ -80,8 +80,14 @@ if (part == "head") {
 } else if (part == "transition_void") {
   difference() {
     start_y = max(plist_get("tab_end_y", p), front_chassis_mount_end_y) + 0.1;
-    end_y = head_y - front_chassis_head_mount_size()[1] / 2
-            + front_chassis_head_wire_land;
+    // The solid transition ends before the paired servo cable openings.
+    cable_back_y = head_y - front_chassis_head_pan_servo_slot_dia / 2
+                   - head_servo_cable_slot_offsets[1]
+                   - head_servo_cable_slot_size[1];
+    end_y = min(head_y - front_chassis_head_mount_size()[1] / 2
+                + front_chassis_head_wire_land, cable_back_y - 0.1);
+    assert(end_y > start_y,
+           "Head transition needs a solid strip before the cable openings");
     translate([-10, start_y, 0]) {
       cube([20, end_y - start_y, chassis_thickness]);
     }

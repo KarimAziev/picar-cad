@@ -20,12 +20,50 @@ use <../../placeholders/crimp_terminals/ring_terminal.scad>
 use <../../placeholders/step-down-voltage-d24vxf5.scad>
 use <../../wago/wago_pair.scad>
 use <../front_chassis/front_chassis_joint.scad>
+use <../rear_suspension/util.scad>
+use <computed_params.scad>
 use <rear_equipment.scad>
 
-function _rear_wire_opening_fits(pos, size, layout, obstacles, gap) =
-  abs(pos[0]) + size[0] / 2 + gap <= plist_get("join_w", layout) / 2
-  && pos[1] - size[1] / 2 >= plist_get("min_y", layout) + gap
-  && pos[1] + size[1] / 2 <= plist_get("transition_y_end", layout) - gap
+// Exterior of the joined frame and suspension mount in native coordinates.
+// Their joint band is solid only when split_rear_suspension is false.
+function _rear_wire_outline(layout) =
+  let (deck = rear_chassis_outline_points(layout),
+       mount = rear_suspension_outline(layout),
+       half = concat([for (i = [len(deck) - 1:-1:2]) deck[i]],
+                     [for (i = [len(mount) - 4:-1:0]) mount[i]]))
+  concat(half, [for (i = [len(half) - 2:-1:1]) [-half[i][0], half[i][1]]]);
+
+function _rear_wire_segment_distance(p, a, b) =
+  let (v = b - a,
+       t = max(0, min(1, ((p - a) * v) / (v * v))))
+  norm(p - a - t * v);
+
+function _rear_wire_inside(p, outline) =
+  len([for (i = [0:len(outline) - 1])
+    let (a = outline[i], b = outline[(i + 1) % len(outline)])
+    if ((a[1] > p[1]) != (b[1] > p[1]))
+      if (p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) 1]) % 2 == 1;
+
+function _rear_wire_opening_fits(pos, size, layout, obstacles, gap, round=false) =
+  let (outline = _rear_wire_outline(layout),
+       xy = [pos[0], pos[1]],
+       ymin = pos[1] - size[1] / 2 - gap,
+       ymax = pos[1] + size[1] / 2 + gap,
+       xmax = abs(pos[0]) + size[0] / 2 + gap,
+       // Every change of edge slope is included for rectangular openings.
+       ys = concat([ymin, ymax],
+                   [for (v = outline) if (v[1] > ymin && v[1] < ymax) v[1]]),
+       contained = round
+         ? _rear_wire_inside(xy, outline)
+           && min([for (i = [0:len(outline) - 1])
+             _rear_wire_segment_distance(xy, outline[i],
+                                          outline[(i + 1) % len(outline)])])
+              >= size[0] / 2 + gap
+         : ymin >= plist_get("min_y", layout)
+           && ymax <= plist_get("max_y", layout)
+           && min([for (y = ys) poly_width_at_y(outline, y) / 2]) >= xmax)
+  contained
+  && ymax <= rear_suspension_joint_y_bounds(layout)[1]
   && len([for (b = obstacles)
     if (_deck_overlap(_deck_bounds(pos, size), b, gap)) 1]) == 0;
 
@@ -41,7 +79,9 @@ function _rear_wire_opening_fits(pos, size, layout, obstacles, gap) =
   - `hole_d`: Shared round passage diameter in millimeters.
   - `obstacles`: Occupied hardware footprints in chassis coordinates.
   - `config`: Harness settings. fuse_hole_columns is 0, 1 or 2; two columns
-    fall back to one if space is limited. fuse_outlet enables the RPi passage.
+    fall back to one if space is limited; fuse_hole_rows selects one or two
+    holes per column. Columns start beyond the optional outward return hole.
+    fuse_outlet enables the RPi passage.
     hole_gap separates round holes; terminal_clearance preserves solid lands.
     fuse_outlet_edge_margin reserves material along the chassis side (12 mm).
   **Returns:** A plist with round `holes`, `outlet_pos`, `outlet_size` and
@@ -54,21 +94,26 @@ function rear_fuse_wire_passages(layout,
                                  hole_d,
                                  obstacles,
                                  config=rear_power_wiring) =
-  let (columns = plist_get("fuse_hole_columns", config, 2),
+  let (columns = plist_get("fuse_hole_columns", config),
+       rows = plist_get("fuse_hole_rows", config),
+       return_column = plist_get("black_holes", config)
+                       && plist_get("entry_return_axis", config) == "x"
+                       ? 1
+                       : 0,
        gap = plist_get("terminal_clearance", config, 2),
        edge_margin = plist_get("fuse_outlet_edge_margin", config, 12),
        pitch = hole_d + plist_get("hole_gap", config, 3),
        side = sign(plist_get("pos", panel)[0]),
        candidates = [for (column = [1:1:columns])
-         [for (row = [0, 1])
-           holes[0] + [side * column * pitch, row * pitch, 0]]],
+         [for (row = [0:1:rows - 1])
+           holes[0] + [side * (column + return_column) * pitch, row * pitch, 0]]],
        round_obstacles = concat(obstacles,
                                 [for (h = holes)
                                   _deck_bounds(h, [hole_d, hole_d, 0])]),
        fits = [for (pair = candidates)
          len([for (h = pair)
            if (!_rear_wire_opening_fits(h, [hole_d, hole_d, 0], layout,
-                                        round_obstacles, gap)) 1]) == 0],
+                                        round_obstacles, gap, round=true)) 1]) == 0],
        count = columns == 0
                ? 0
                : columns == 2 && fits[0] && fits[1]
@@ -87,11 +132,12 @@ function rear_fuse_wire_passages(layout,
        outlet_pos = [side * (inner_x + outer_x) / 2, (y0 + y1) / 2, 0])
   assert(columns == 0 || columns == 1 || columns == 2,
          "Fuse wire passages need zero, one or two columns")
+  assert(rows == 1 || rows == 2, "Fuse wire passages need one or two rows")
   assert(gap >= 2, "Fuse wire passages need at least 2 mm of solid land")
   assert(edge_margin >= gap,
          "Fuse outlet edge margin must cover the terminal clearance")
   assert(columns == 0 || count > 0,
-         "Two fuse wire holes do not fit the existing chassis")
+         "Fuse wire holes do not fit the existing chassis outline")
   assert(!outlet || (min(outlet_size[0], outlet_size[1]) >= gap * 2
                      && _rear_wire_opening_fits(outlet_pos, outlet_size,
                                                 layout, obstacles, gap)),
@@ -109,12 +155,17 @@ function rear_fuse_wire_passages(layout,
   **Parameters:**
   - `layout`: Resolved rear layout in native holder-row coordinates.
   - `config`: Harness plist: enabled, d, hole_d, terminal_clearance, converter_run,
-    under_z and ring_terminal. black_holes adds adjacent return passages;
-    hole_gap is their edge-to-edge separation. fuse_hole_columns and fuse_outlet
-    configure rear_fuse_wire_passages. Defaults are in rc_params.scad.
+    under_z and ring_terminal. entry_offset shifts the fuse-side entry in native
+    XY. black_holes adds adjacent return passages; entry_return_axis selects
+    outward X or +Y for the fuse-side return. hole_gap is their edge-to-edge
+    separation. fuse_hole_columns, fuse_hole_rows and fuse_outlet configure
+    rear_fuse_wire_passages. The complete preset is in rc_params.scad.
   **Returns:** Routes and terminal/hole datums. Missing case, Wago pair, single fuse
   panel or single converter disables this harness. Unsupported clearances assert;
-  the chassis is never enlarged. The positive Wago feed port stays reserved.
+  the chassis is never enlarged. Enabled harnesses require
+  split_rear_suspension=false because the passages cross its joining band.
+  Openings and their lands stay below the suspension mount shoulder.
+  The positive Wago feed port stays reserved.
   The red supply uses the innermost fuse; the black return is deferred.
  */
 function rear_power_wiring_props(layout, config=rear_power_wiring) =
@@ -164,12 +215,17 @@ function rear_power_wiring_props(layout, config=rear_power_wiring) =
                       max(plist_get("od", rp), plist_get("max_w", rp)) + 2 * clearance),
          // Use the innermost holder, leaving the outer deck voltmeter in place.
          source = outlets[len(outlets) - 1],
-         entry = [source[0] + sign(source[0]) * d, source[1], 0],
+         entry = [source[0] + sign(source[0]) * d, source[1], 0]
+                 + concat(plist_get("entry_offset", config), [0]),
          exit_pt = (input[0] + input[1]) / 2 + outward * plist_get("converter_run", config, 40),
          exit = [exit_pt[0], exit_pt[1], 0],
          hole_pitch = hole_d + plist_get("hole_gap", config, 3),
+         return_axis = plist_get("entry_return_axis", config),
          black_holes = plist_get("black_holes", config, true)
-                       ? [entry + [0, hole_pitch, 0], exit + [hole_pitch, 0, 0]]
+                       ? [entry + (return_axis == "x"
+                                   ? [sign(source[0]) * hole_pitch, 0, 0]
+                                   : [0, hole_pitch, 0]),
+                          exit + [hole_pitch, 0, 0]]
                        : [],
          holes = concat([entry, exit], black_holes),
          under_z = plist_get("under_z", config, -8),
@@ -191,6 +247,10 @@ function rear_power_wiring_props(layout, config=rear_power_wiring) =
                               plist_get("bounds", e)]),
          fuse_passages = rear_fuse_wire_passages(layout, panel, holes, hole_d,
                                                  obstacles, config))
+      assert(!split_rear_suspension,
+             "Rear power harness requires split_rear_suspension=false; passages cross the suspension joint")
+      assert(return_axis == "x" || return_axis == "y",
+             "Entry return axis must be x or y")
       assert(plist_get("hole_gap", config, 3) >= 2,
              "Adjacent wiring holes need at least 2 mm of material between them")
       assert(len(ports) > len(feeds),
@@ -203,10 +263,9 @@ function rear_power_wiring_props(layout, config=rear_power_wiring) =
         if (_deck_overlap(_deck_bounds(h, [hole_d, hole_d, 0]), b, clearance)) 1]) == 0,
              "Rear wiring hole overlaps hardware; adjust the equipment or harness")
       assert(len([for (h = holes)
-        if (abs(h[0]) + hole_d / 2 + clearance > plist_get("join_w", layout) / 2
-            || h[1] - hole_d / 2 < plist_get("min_y", layout) + clearance
-            || h[1] + hole_d / 2 > plist_get("transition_y_end", layout) - clearance) 1]) == 0,
-             "Rear wiring passages must fit the existing full-width deck")
+        if (!_rear_wire_opening_fits(h, [hole_d, hole_d, 0], layout,
+                                     [], clearance, round=true)) 1]) == 0,
+             "Rear wiring passages must fit the existing chassis outline")
       ["enabled", true,
        "holes", holes,
        "fuse_passages", fuse_passages,

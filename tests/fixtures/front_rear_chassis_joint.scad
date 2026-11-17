@@ -20,7 +20,10 @@ w           = plist_get("join_w", layout);
 edge_y      = front_chassis_y_joint_2_end;
 
 module front() {
-  front_chassis_rear_frame(debug=false, width=w, color="lightsteelblue");
+  front_chassis_rear_frame(debug=false,
+                           width=w,
+                           color="lightsteelblue",
+                           rear_joint=true);
 }
 
 module rear(front_joint=true) {
