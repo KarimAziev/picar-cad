@@ -81,9 +81,8 @@ assert(!plist_get("enabled", rear_power_wiring_props(plist_put("power_case", und
 echo("PASS fixed chassis, unchanged lid meters/lidar, rotated power circuit and terminal-sized passages");
 
 // Hidden terminals contribute no footprint, even with an outward offset.
-terminal_board = plist_merge(step_down_voltage_plist,
-                              ["vin", plist_merge(plist_get("vin", step_down_voltage_plist),
-                                                   ["x_offset", -20])]);
+terminal_board = plist_patch(step_down_voltage_plist,
+  [[["vin", "x_offset"], -20]]);
 without_input = step_down_mount_props(terminal_board);
 with_input = step_down_mount_props(plist_merge(terminal_board,
                                                 ["show_terminal_vin", true]));

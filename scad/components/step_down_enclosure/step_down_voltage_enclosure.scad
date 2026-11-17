@@ -88,8 +88,9 @@ function _power_enclosure_text_bounds(pl) =
 
    **Parameters:**
    - `plist`: Complete step_down_enclosure_plist from parameters.scad. Compose
-     changes with plist_merge at the call site, including each nested group.
-     Opening/text lists are complete lists; [] clears them.
+     shallow overrides with `plist_merge` at the call site, or use `plist_patch`
+     with explicit key paths for existing nested properties. Opening/text lists
+     are replaced whole; `[]` clears them.
 
    `inner_size` accepts mm or percentages of the automatically padded board
    envelope. `board_pos` positions the board group within the remaining XY

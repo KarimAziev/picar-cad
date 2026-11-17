@@ -379,9 +379,8 @@ swapped = [
   plist_merge(standalone_lid_equipment[1],
               ["placement", "left", "rotation", 0])
 ];
-custom_case = plist_merge(standalone_lipo_case,
-  ["lid", plist_merge(plist_get("lid", standalone_lipo_case),
-                      ["equipment", swapped])]);
+custom_case = plist_patch(standalone_lipo_case,
+  [[["lid", "equipment"], swapped]]);
 multi_lipo_pack_case_assembly(custom_case);
 ```
 

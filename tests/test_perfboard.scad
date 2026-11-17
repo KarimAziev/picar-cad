@@ -37,7 +37,8 @@ for (orientation = ["wlh", "lwh"], turn = [0, 180]) {
                    ["orientation", orientation,
                     "power_rotation", turn]);
   lid = multi_lipo_pack_lid_props(pl);
-  absent = plist_merge(pl, ["lid", plist_merge(spec, ["perfboard", undef])]);
+  absent = plist_patch(pl,
+    [[["lid", "perfboard"], undef]]);
   assert(lid == multi_lipo_pack_lid_props(absent));
   assert(multi_lipo_pack_props(pl) == multi_lipo_pack_props(absent));
   board = lid_perfboard_props(plist_get("perfboard", spec), lid);
@@ -46,16 +47,15 @@ for (orientation = ["wlh", "lwh"], turn = [0, 180]) {
   assert(plist_get("outer", board) < 0);
 }
 // A shorter board fits the skirt of a case with rails along Y.
-y_case = plist_merge(standalone_lipo_case,
-                     ["walls", plist_merge(plist_get("walls", standalone_lipo_case),
-                                           ["front", ["t", 3,
-                                                      "h", 20],
-                                            "rear", ["t", 3,
-                                                     "h", 20],
-                                            "left", ["t", 3,
-                                                     "h", 30],
-                                            "right", ["t", 3,
-                                                      "h", 30]])]);
+y_case = plist_patch(standalone_lipo_case,
+  [[["walls", "front"], ["t", 3,
+                        "h", 20]],
+   [["walls", "rear"], ["t", 3,
+                       "h", 20]],
+   [["walls", "left"], ["t", 3,
+                       "h", 30]],
+   [["walls", "right"], ["t", 3,
+                        "h", 30]]]);
 y_lid = multi_lipo_pack_lid_props(y_case);
 y_spec = plist_merge(plist_get("perfboard", spec),
                      ["component", plist_merge(perfboard_default_plist,

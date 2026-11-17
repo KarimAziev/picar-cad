@@ -69,15 +69,14 @@ assert(plist_get("lid_size", plist_get("power_case", rail_free_layout)) == [0, 0
 echo("PASS: disabling rails keeps the rear case and omits the sliding lid");
 
 // Even explicit zero end padding must keep rails off curved top corners.
-rounded = plist_merge(changed,
-                      ["rail", ["end_pad", 0],
-                       "walls", plist_merge(changed_walls,
-                                            ["left", ["t", 3,
-                                                      "h", 30,
-                                                      "corner_r", 8],
-                                             "right", ["t", 3,
-                                                       "h", 30,
-                                                       "corner_r", "20%"]])]);
+rounded = plist_patch(changed,
+  [[["rail"], ["end_pad", 0]],
+   [["walls", "left"], ["t", 3,
+                       "h", 30,
+                       "corner_r", 8]],
+   [["walls", "right"], ["t", 3,
+                        "h", 30,
+                        "corner_r", "20%"]]]);
 rounded_props = multi_lipo_pack_props(rounded);
 rounded_rails = plist_get("rails", plist_get("rail_props", rounded_props));
 assert(plist_get("start", rounded_rails[0]) == 8);
@@ -90,17 +89,17 @@ for (rail = rounded_rails) {
 echo("PASS: dovetail rails stay on the flat tops of rounded walls");
 
 // Rail lands follow explicit top-corner radii on the uppermost profile.
-profile_rails = multi_lipo_pack_props(plist_merge(rounded,
-                                                  ["walls", plist_merge(changed_walls,
-                                                                        ["left", ["t", 3,
-                                                                                  "h", 10,
-                                                                                  "shape", "rect",
-                                                                                  "corner_r", 8,
-                                                                                  "shape_props", ["h", 20,
-                                                                                                  "sides", [["top_right", 4]]]],
-                                                                         "right", ["t", 3,
-                                                                                   "h", 30,
-                                                                                   "sides", [["top_left", 7], ["bottom_right", 10]]]])]));
+profile_rails = multi_lipo_pack_props(
+  plist_patch(rounded,
+    [[["walls", "left"], ["t", 3,
+                         "h", 10,
+                         "shape", "rect",
+                         "corner_r", 8,
+                         "shape_props", ["h", 20,
+                                         "sides", [["top_right", 4]]]]],
+     [["walls", "right"], ["t", 3,
+                          "h", 30,
+                          "sides", [["top_left", 7], ["bottom_right", 10]]]]]));
 profile_rail_list = plist_get("rails", plist_get("rail_props", profile_rails));
 assert(plist_get("start", profile_rail_list[0]) == 4);
 assert(plist_get("start", profile_rail_list[1]) == 7);

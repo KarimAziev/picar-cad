@@ -17,8 +17,10 @@ assert(wago_size() == [36.0, 20.2, 9.8]);
 p       = wago_bracket_props();
 assert(norm(plist_get("size", p)-[39.7, 33.9, 13.25]) < 0.00001);
 assert(norm(plist_get("size", wago_bracket_props(plist_merge(wago_bracket_plist, ["mount_side", "sides"])))-[59.7, 23.9, 13.25]) < 0.00001);
-assert(plist_get("wago_size", wago_bracket_props(plist_merge(wago_bracket_plist, ["wago", plist_merge(wago_plist, ["n", 3,
-                                                                                                                   "total_w", 22.7])])))[0] == 22.7);
+assert(plist_get("wago_size", wago_bracket_props(
+  plist_patch(wago_bracket_plist,
+    [[["wago", "n"], 3],
+     [["wago", "total_w"], 22.7]])))[0] == 22.7);
 assert(norm(wago_mount_size(["bracket", wago_bracket_plist,
                              "rotation", 90])-[33.9, 39.7, 13.25]) < 0.00001);
 

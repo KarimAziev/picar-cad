@@ -141,7 +141,63 @@ module test_plist_maybe_from_percent() {
             "convert percent against zero total");
 }
 
+module test_plist_patch() {
+  preset = ["insert", ["d", 4,
+                        "h", 6,
+                        "mount", ["clearance", 0.2, "color", "red"]],
+            "labels", ["left", "right", "front", "rear"],
+            "size", [10, 20, 30],
+            "optional", undef];
+  assert_eq(plist_patch(preset, []), preset, "patch empty input preserves base");
+  assert_eq(plist_patch([], []), [], "patch empty base and patches");
+  assert_eq(plist_patch(preset, [[["insert", "d"], 4.6],
+                                 [["insert", "mount", "color"], "blue"],
+                                 [["size"], [5, 6, 7]]]),
+            ["insert", ["d", 4.6,
+                         "h", 6,
+                         "mount", ["clearance", 0.2, "color", "blue"]],
+             "labels", ["left", "right", "front", "rear"],
+             "size", [5, 6, 7],
+             "optional", undef],
+            "patch nested paths preserves siblings and key order");
+  assert_eq(plist_get("labels", plist_patch(preset,
+               [[["labels"], ["front", "back"]]])),
+            ["front", "back"], "patch replaces plist-shaped plain lists whole");
+  assert_eq(plist_get("insert", plist_patch(preset,
+               [[["insert"], ["d", 5]]])),
+            ["d", 5], "patch replaces nested plists whole at leaf paths");
+  assert_eq(plist_patch(["items", [["d", 2], ["d", 3]]],
+                         [[["items"], [["d", 4]]]]),
+            ["items", [["d", 4]]], "patch replaces collections of plists whole");
+  cleared = plist_patch(preset, [[["labels"], []],
+                                 [["insert"], undef],
+                                 [["optional"], false]]);
+  assert_eq(plist_get("labels", cleared), [], "patch accepts empty replacement");
+  assert_true(plist_has("insert", cleared) && is_undef(plist_get("insert", cleared)),
+              "patch undef retains the key");
+  assert_eq(plist_get("optional", cleared), false,
+            "patch existing undef is a present property");
+  assert_eq(plist_patch(["a", ["x", 1, "y", 2]],
+                         [[["a", "x"], 3],
+                          [["a"], ["z", 4]],
+                          [["a", "z"], 5],
+                          [["a", "z"], 6]]),
+            ["a", ["z", 6]], "patches apply sequentially including parent replacement");
+  assert_eq(plist_patch(["a", ["x", 1, "x", 2], "a", ["x", 3]],
+                         [[["a", "x"], 4]]),
+            ["a", ["x", 4, "x", 2], "a", ["x", 3]],
+            "patch updates only first matching keys at every level");
+  assert_eq(plist_patch(["a.b", 1, "", 2],
+                         [[["a.b"], 0], [[""], ""]]),
+            ["a.b", 0, "", ""], "patch keys are literal strings");
+  assert_eq(plist_patch(["directions", ["left", "right", "front", "rear"]],
+                         [[["directions", "left"], "west"]]),
+            ["directions", ["left", "west", "front", "rear"]],
+            "explicit paths authorize plist traversal of ambiguous lists");
+}
+
 test_plist_merge();
 test_plist_merge_all();
+test_plist_patch();
 test_plist_remove_by_keys();
 test_plist_maybe_from_percent();

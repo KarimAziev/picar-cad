@@ -58,9 +58,9 @@ assert([for (m = fixed) plist_get("pos", m)] == [for (m = mounts) plist_get("pos
 echo("PASS: swapped sides and explicit XY placements use shared geometry");
 
 // With no lidar, fill more of the available roof with meters.
-plain        = plist_merge(standalone_lipo_case,
-                           ["lid", plist_merge(spec, ["lidar", undef,
-                                                      "fuse", undef])]);
+plain        = plist_patch(standalone_lipo_case,
+  [[["lid", "lidar"], undef],
+   [["lid", "fuse"], undef]]);
 plain_props  = multi_lipo_pack_lid_props(plain);
 meter_specs  = plist_get("meter", multi_lipo_lid_equipment_presets);
 meter_mounts = lid_equipment_layout(meter_specs, lid);
@@ -111,11 +111,9 @@ assert(abs(plist_get("free_h", fuse) - plist_get("size", fuse)[2]
 assert(plist_get("tie_recess", fuse) >= plist_get("tie_size", fuse)[1] + 0.4);
 assert(plist_get("t", lid) - plist_get("tie_recess", fuse) >= 1.2);
 for (clearance = [0.8, 1, 2]) {
-  changed_spec = plist_merge(spec,
-                             ["fuse", plist_merge(plist_get("fuse", spec),
-                                                  ["clearance", clearance])]);
-  changed = multi_lipo_pack_lid_props(plist_merge(standalone_lipo_case,
-                                                  ["lid", changed_spec]));
+  changed = multi_lipo_pack_lid_props(
+    plist_patch(standalone_lipo_case,
+      [[["lid", "fuse", "clearance"], clearance]]));
   assert(abs(plist_get("headroom", changed) - max(10 + clearance, 10.9)) < 0.000001);
 }
 meters = lid_voltmeter_layout(plist_get("voltmeters", spec), lid);
@@ -130,12 +128,11 @@ assert(plist_get("enabled", meter));
 assert(plist_get("standoff_h", plist_get("props", meter))
        - plist_get("pin_h", plist_get("props", meter))
        >= plist_get("canonical_size", lid)[1] / 2 - plist_get("outer", meter) + 0.5);
-changed_holder = plist_merge(atm_fuse_default_plist,
-                             ["body", plist_merge(plist_get("body", atm_fuse_default_plist),
-                                                  ["size", [28.5, 14.2, 15.07, 28.9]])]);
-changed_lid = multi_lipo_pack_lid_props(plist_merge(standalone_lipo_case,
-                                                    ["lid", plist_merge(spec,
-                                                                        ["fuse", plist_merge(plist_get("fuse", spec), ["holder", changed_holder])])]));
+changed_holder = plist_patch(atm_fuse_default_plist,
+  [[["body", "size"], [28.5, 14.2, 15.07, 28.9]]]);
+changed_lid = multi_lipo_pack_lid_props(
+  plist_patch(standalone_lipo_case,
+    [[["lid", "fuse", "holder"], changed_holder]]));
 assert(abs(plist_get("headroom", changed_lid) - plist_get("headroom", lid) - 2) < 0.000001);
 assert(!plist_get("enabled", lid_voltmeter_props(undef, lid)));
 echo("PASS: switch travel retains wire opening, automatic fuse clearance and side meter fit");
@@ -166,8 +163,9 @@ for (top_clearance = [0, 2, 5]) {
 explicit_meter = ["component", voltmeter_default_spec,
                   "edge_pad", 1.25,
                   "pos", [30, 12]];
-explicit_lid = multi_lipo_pack_lid_props(plist_merge(standalone_lipo_case,
-                                                     ["lid", plist_merge(spec, ["voltmeters", [explicit_meter]])]));
+explicit_lid = multi_lipo_pack_lid_props(
+  plist_patch(standalone_lipo_case,
+    [[["lid", "voltmeters"], [explicit_meter]]]));
 assert(len(lid_voltmeter_layout([explicit_meter], explicit_lid)) == 1);
 assert(lid_voltmeter_headroom([], plist_get("rail_props", lid), 2, 3) == 2);
 assert(lid_voltmeter_headroom([["enabled", false]],
@@ -176,11 +174,10 @@ echo("PASS: automatic height fits side meters with raised case rails and explici
 
 // Rear mounting must inherit the selected enclosure, including custom lid settings.
 for (shared = [standalone_lipo_case,
-               plist_merge(standalone_lipo_case,
-                           ["top_clearance", 3,
-                            "lid", plist_merge(spec, ["t", 4,
-                                                      "headroom", 14,
-                                                      "lidar_target_h", 21])])]) {
+               plist_patch(plist_put("top_clearance", 3, standalone_lipo_case),
+                 [[["lid", "t"], 4],
+                  [["lid", "headroom"], 14],
+                  [["lid", "lidar_target_h"], 21]])]) {
   payload = plist_get("power_case",
                       rear_chassis_layout(power_case=shared, equipment=[]));
   mounted = plist_get("plist", payload);
@@ -193,8 +190,8 @@ for (shared = [standalone_lipo_case,
     assert(plist_get(key, a) == plist_get(key, b));
   }
 }
-no_sensor_case = plist_merge(standalone_lipo_case,
-                             ["lid", plist_merge(spec, ["lidar", undef])]);
+no_sensor_case = plist_patch(standalone_lipo_case,
+  [[["lid", "lidar"], undef]]);
 assert(is_undef(plist_get("lidar", plist_get("power_case",
                                              rear_chassis_layout(power_case=no_sensor_case, equipment=[])))));
 assert(is_undef(plist_get("lidar", plist_get("power_case",

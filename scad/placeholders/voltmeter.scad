@@ -367,11 +367,8 @@ voltmeter_from_plist(center=false,
                      stand_up=true,
                      slot_mode=false,
 
-                     plist=plist_merge(voltmeter_default_spec,
-                                       ["wiring",
-                                        plist_merge(plist_get("wiring",
-                                                              voltmeter_default_spec),
-                                                    ["path", []])],));
+                     plist=plist_patch(voltmeter_default_spec,
+                       [[["wiring", "path"], []]]));
 
 /**
   ─────────────────────────────────────────────────────────────────────────────

@@ -96,7 +96,9 @@ Each `component` names a complete preset: `voltmeter_default_spec`,
 `step_down_voltage_plist`, `step_down_enclosure_plist`, or
 `perfboard_default_plist`. Copy that declaration to define another hardware
 variant, or use `plist_merge(preset, overrides)` beside the equipment entry.
-For a nested hardware plist, merge that nested preset explicitly as well.
+Use `plist_patch(preset, [[path, value], ...])` for existing nested hardware
+properties, with explicit key paths such as `["wiring", "path"]`. A patch replaces
+the selected value whole; lists of points or components remain complete lists.
 
 ## Hardware and holes
 

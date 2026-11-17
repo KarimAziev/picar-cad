@@ -111,9 +111,8 @@ function rear_motor_clearance_height(bracket) =
   `lidar_pl`: Lidar hardware plist; undef keeps a plain sliding roof.
  */
 function rear_power_lid_plist(pl, lidar_pl) =
-  plist_merge(pl,
-              ["lid", plist_merge(plist_get("lid", pl),
-                                  ["lidar", lidar_pl])]);
+  plist_patch(pl,
+    [[["lid", "lidar"], lidar_pl]]);
 
 /**
   ─────────────────────────────────────────────────────────────────────────────

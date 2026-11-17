@@ -67,11 +67,11 @@ for (override = [["text", ""], ["hide_display", true]]) {
   assert(plist_get("size", hidden_label)[2] == plain_meter_h);
 }
 for (translation_z = [0, 0.2]) {
-  raised_meter = deck_component_props("voltmeter",
-                                      plist_merge(voltmeter_default_spec,
-                                                  ["text_props", plist_merge(plist_get("text_props", voltmeter_default_spec),
-                                                                             ["height", 0.35,
-                                                                              "translation", [0, 0, translation_z]])]));
+  raised_meter = deck_component_props(
+    "voltmeter",
+    plist_patch(voltmeter_default_spec,
+      [[["text_props", "height"], 0.35],
+       [["text_props", "translation"], [0, 0, translation_z]]]));
   assert(abs(plist_get("size", raised_meter)[2] - plain_meter_h
              - 0.35 - 2 * translation_z) < 0.000001);
 }

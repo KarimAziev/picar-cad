@@ -214,8 +214,34 @@ translate(coords) {
 Every configurable component has a complete named preset in a parameter file.
 That preset lists its supported properties, including nested hardware and mounting
 specifications, so a reader can copy and customize it directly. Select the preset
-at the configuration site; use `plist_merge(preset, overrides)` there for a custom
-variant. For a nested override, merge the nested preset explicitly as well.
+at the configuration site; use `plist_merge(preset, overrides)` for shallow
+overrides or `plist_patch(preset, patches)` for existing nested properties.
+
+`plist_patch()` takes ordered `[path, value]` pairs. A path is a nonempty list of
+string keys. It explicitly identifies the intermediate values to traverse as
+plists; the value at its final key is replaced whole.
+
+```scad
+preset = ["insert", ["d", 4, "h", 6],
+          "labels", ["left", "right", "front", "rear"]];
+custom = plist_patch(preset,
+                      [[["insert", "d"], 4.6],
+                       [["labels"], ["front", "back"]]]);
+// ["insert", ["d", 4.6, "h", 6], "labels", ["front", "back"]]
+```
+
+Patches apply in order, preserving untouched properties and key order. Every key
+along a path must exist when that patch is applied; missing keys and non-plist
+intermediate values assert. Duplicate keys follow `plist_get()` and `plist_put()`:
+only the first matching occurrence is used. Replacement values can be anything,
+including `[]` and `undef`. Numeric array indices and dotted-path syntax are not
+supported; each string is a literal key. An empty patch list returns the preset
+unchanged. Use `plist_put()` when intentionally adding a property.
+
+Do not infer recursive merging from `plist_is()`: an ordinary list such as
+`["left", "right", "front", "rear"]` also has valid plist structure. Recursion
+needs explicit paths. Ordinary lists, collections of plists, and nested plists
+are all replaced whole when selected as a leaf value.
 
 Component-specific interfaces may default to that named preset. A generic
 `kind` dispatcher requires an explicit `component` plist. Do not use an empty or

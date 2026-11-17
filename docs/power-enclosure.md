@@ -17,19 +17,12 @@ apply afterward.
 
 Pass the complete `step_down_enclosure_plist` to `step_down_voltage_enclosure`
 or `step_down_enclosure_printable`. Their omitted argument uses that named preset.
-Compose a variation with `plist_merge(step_down_enclosure_plist, overrides)`.
-Each nested group is a complete plist: merge its existing value explicitly when
-changing one field. Lists of openings or texts are complete lists; `[]` clears
-one. The following aliases make nested customizations easy to read:
-
-```scad
-enclosure_walls = plist_get("walls", step_down_enclosure_plist);
-enclosure_lid = plist_get("lid", step_down_enclosure_plist);
-front_wall = plist_get("front", enclosure_walls);
-rear_wall = plist_get("rear", enclosure_walls);
-left_wall = plist_get("left", enclosure_walls);
-right_wall = plist_get("right", enclosure_walls);
-```
+Use `plist_merge(step_down_enclosure_plist, overrides)` for shallow overrides,
+or `plist_patch(step_down_enclosure_plist, patches)` to change existing nested
+properties. Each patch is `[path, value]`, with an explicit list of keys such as
+`["walls", "front", "t"]`. Every path key must exist in the preset. The selected
+value is replaced whole: opening and text lists are complete lists, and `[]`
+clears one. Use `plist_put()` to add an optional property intentionally.
 
 Dimensions accept numbers in millimeters or percentage strings. Plain numbers
 are always millimeters, including values smaller than one. Percentage positions
@@ -71,17 +64,12 @@ enough room for tie bridges and insert bosses.
 
 ```scad
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_plist,
-                    ["inner_size", ["110%", "120%", "130%"],
-                     "walls", plist_merge(enclosure_walls,
-                                          ["left", plist_merge(left_wall,
-                                                               ["t", 6]),
-                                           "right", plist_merge(right_wall,
-                                                                ["t", 3]),
-                                           "front", plist_merge(front_wall,
-                                                                ["t", 5]),
-                                           "rear", plist_merge(rear_wall,
-                                                               ["t", 4])])]),
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["inner_size"], ["110%", "120%", "130%"]],
+     [["walls", "left", "t"], 6],
+     [["walls", "right", "t"], 3],
+     [["walls", "front", "t"], 5],
+     [["walls", "rear", "t"], 4]]),
   anchor=[0, 0, 1], exploded=18);
 ```
 
@@ -96,15 +84,15 @@ a screw recess, or a screw bottoming in a blind insert pocket.
 `insert` is a hardware plist accepted by `heat_insert_nut_from_plist`:
 
 ```scad
-step_down_voltage_enclosure(plist=plist_merge(step_down_enclosure_plist,
-                                              ["insert", plist_merge(plist_get("insert", step_down_enclosure_plist),
-                                                                     ["h", 5,
-                                                                      "d", 3.2,
-                                                                      "flang_d", 4,
-                                                                      "flang_h", 1.6,
-                                                                      "top_flang_h", 1.3,
-                                                                      "bottom_flat_h", 1.6,
-                                                                      "hole_d", 2])]));
+step_down_voltage_enclosure(
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["insert", "h"], 5],
+     [["insert", "d"], 3.2],
+     [["insert", "flang_d"], 4],
+     [["insert", "flang_h"], 1.6],
+     [["insert", "top_flang_h"], 1.3],
+     [["insert", "bottom_flat_h"], 1.6],
+     [["insert", "hole_d"], 2]]));
 ```
 
 The hardware body diameter is `d`; `flang_d` specifies the flange diameter and
@@ -143,10 +131,8 @@ other electrical labels retain their configured typography.
 
 ```scad
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_m3_plist,
-                    ["insert_mount", plist_merge(
-                      plist_get("insert_mount", step_down_enclosure_m3_plist),
-                      ["bolt_l", 10])]));
+  plist=plist_patch(step_down_enclosure_m3_plist,
+                    [[["insert_mount", "bolt_l"], 10]]));
 ```
 
 Insert diameter has no fixed maximum. A larger boss must still fit between the
@@ -202,22 +188,18 @@ These locations follow board placement and placeholder geometry.
 
 ```scad
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_plist,
-                    ["walls", plist_merge(enclosure_walls,
-                                          ["front", plist_merge(front_wall,
-                                                                ["t", 5,
-                                                                 "cutouts", [["at", "sensor_terminal",
-                                                                              "l", 11,
-                                                                              "bottom", "40%",
-                                                                              "corner_r", "25%",
-                                                                              "rim_chamfer", 1]],
-                                                                 "vents", plist_merge(plist_get("vents", front_wall),
-                                                                                      ["opening_gap", 2,
-                                                                                       "opening_mode", "omit"])]),
-                                           "rear", plist_merge(rear_wall,
-                                                               ["slots", [["pos", ["40%", "35%"],
-                                                                           "size", ["20%", "20%"],
-                                                                           "corner_r", 1]]])])]));
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["walls", "front", "t"], 5],
+     [["walls", "front", "cutouts"], [["at", "sensor_terminal",
+                                     "l", 11,
+                                     "bottom", "40%",
+                                     "corner_r", "25%",
+                                     "rim_chamfer", 1]]],
+     [["walls", "front", "vents", "opening_gap"], 2],
+     [["walls", "front", "vents", "opening_mode"], "omit"],
+     [["walls", "rear", "slots"], [["pos", ["40%", "35%"],
+                                  "size", ["20%", "20%"],
+                                  "corner_r", 1]]]]));
 ```
 
 `step_down_enclosure_wall_vents_plist` specifies the shared wall vent pattern.
@@ -242,17 +224,11 @@ front_vents = plist_merge(step_down_enclosure_wall_vents_plist,
                           ["size", [2, "60%"],
                            "gap", [3, 2]]);
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_plist,
-                    ["walls", plist_merge(enclosure_walls,
-                                          ["front", plist_merge(front_wall,
-                                                                ["vents", front_vents]),
-                                           "rear", plist_merge(rear_wall,
-                                                               ["vents", plist_merge(plist_get("vents", rear_wall),
-                                                                                     ["enabled", false])])]),
-                     "lid", plist_merge(enclosure_lid,
-                                        ["vents", plist_merge(plist_get("vents", enclosure_lid),
-                                                              ["size", [4, 5],
-                                                               "gap", [3, 5]])])]));
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["walls", "front", "vents"], front_vents],
+     [["walls", "rear", "vents", "enabled"], false],
+     [["lid", "vents", "size"], [4, 5]],
+     [["lid", "vents", "gap"], [3, 5]]]));
 ```
 
 ## Labels
@@ -272,22 +248,23 @@ labels describe its regulated-output wiring arrangement.
 
 ```scad
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_plist,
-                    ["lid", plist_merge(enclosure_lid,
-                                        ["texts", [plist_merge(step_down_enclosure_text_plist,
-                                                               ["text", "POWER MODULE",
-                                                                "pos", ["50%", "50%"],
-                                                                "size", 2.2,
-                                                                "font", "Liberation Sans:style=Bold"])],
-                                         "text_depth", 0.4])]));
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["lid", "texts"],
+      [plist_merge(step_down_enclosure_text_plist,
+        ["text", "POWER MODULE",
+         "pos", ["50%", "50%"],
+         "size", 2.2,
+         "font", "Liberation Sans:style=Bold"])]],
+     [["lid", "text_depth"], 0.4]]));
 // Raised labels:
-step_down_voltage_enclosure(plist=plist_merge(step_down_enclosure_plist,
-                                              ["lid", plist_merge(enclosure_lid,
-                                                                  ["text_mode", "raised",
-                                                                   "text_height", 0.8])]));
-// A plain lid: plist=plist_merge(step_down_enclosure_plist,
-                                  ["lid", plist_merge(enclosure_lid,
-                                                      ["texts", []])]).
+step_down_voltage_enclosure(
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["lid", "text_mode"], "raised"],
+     [["lid", "text_height"], 0.8]]));
+// A plain lid:
+step_down_voltage_enclosure(
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["lid", "texts"], []]]));
 ```
 
 ## Tie bridges and parent wiring slots
@@ -314,18 +291,16 @@ produces no wiring opening. The resolved cutters are available through
 
 ```scad
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_plist,
-                    ["parent_slots", plist_merge(plist_get("parent_slots", step_down_enclosure_plist),
-                                                 ["enabled", true,
-                                                  "slots", "auto"])]));
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["parent_slots", "enabled"], true],
+     [["parent_slots", "slots"], "auto"]]));
 
 step_down_voltage_enclosure(
-  plist=plist_merge(step_down_enclosure_plist,
-                    ["parent_slots", plist_merge(plist_get("parent_slots", step_down_enclosure_plist),
-                                                 ["enabled", true,
-                                                  "slots", [["pos", ["10%", "20%"],
-                                                             "size", ["80%", "60%"],
-                                                             "corner_r", 1]]])]));
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["parent_slots", "enabled"], true],
+     [["parent_slots", "slots"], [["pos", ["10%", "20%"],
+                                 "size", ["80%", "60%"],
+                                 "corner_r", 1]]]]));
 ```
 
 The default floor is 3.2 mm thick and holds captive M3 nuts. Chassis mounting
@@ -385,9 +360,10 @@ It must be positive and less than `lid.t`.
 
 ```scad
 step_down_enclosure_printable(
-  part="lid_text", plist=plist_merge(step_down_enclosure_plist,
-                                     ["lid", plist_merge(enclosure_lid,
-                                                         ["text_mode", "raised"])]), text_panel_t=1);
+  part="lid_text",
+  plist=plist_patch(step_down_enclosure_plist,
+    [[["lid", "text_mode"], "raised"]]),
+  text_panel_t=1);
 ```
 
 Preview hardware includes inserts,

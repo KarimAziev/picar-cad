@@ -161,10 +161,10 @@ module lid_fuse(props, roof_t, slot_mode=false) {
                      -size[1] / 2,
                      -size[2] / 2]) {
             rotate([-90, 0, 0]) {
-              atm_fuse_holder_from_spec(plist_merge(holder,
-                                                    ["wiring", plist_merge(plist_get("wiring", holder),
-                                                                           ["left_pts", [],
-                                                                            "right_pts", []])]));
+              atm_fuse_holder_from_spec(
+                plist_patch(holder,
+                  [[["wiring", "left_pts"], []],
+                   [["wiring", "right_pts"], []]]));
             }
           }
         }

@@ -14,13 +14,13 @@ use <../../scad/suspension/rear_chassis/rear_chassis.scad>
 use <../../scad/wago/wago_bracket.scad>
 
 view      = "bracket";
-lid_spec  = plist_merge(plist_get("lid", multi_lipo_packs_case),
-                        ["wago_mounts", [["bracket", wago_bracket_plist,
-                                          "pos", [-54, 0]],
-                                         ["bracket", wago_bracket_plist,
-                                          "pos", [54, 0],
-                                          "rotation", 180]]]);
-case_spec = plist_merge(multi_lipo_packs_case, ["lid", lid_spec]);
+case_spec = plist_patch(multi_lipo_packs_case,
+  [[["lid", "equipment"], []],
+   [["lid", "wago_mounts"], [["bracket", wago_bracket_plist,
+                            "pos", [-54, 0]],
+                           ["bracket", wago_bracket_plist,
+                            "pos", [54, 0],
+                            "rotation", 180]]]]);
 
 if (view == "bracket") {
   wago_bracket(show_wago=true, show_bolts=true);
@@ -31,9 +31,11 @@ if (view == "bracket") {
                  show_wago=true);
   }
   translate([0, 50, 0]) {
-    wago_bracket(pl=plist_merge(wago_bracket_plist, ["wago", plist_merge(wago_plist, ["n", 3,
-                                                                                      "total_w", 22.7])]),
-                 show_wago=true);
+    wago_bracket(
+      pl=plist_patch(wago_bracket_plist,
+        [[["wago", "n"], 3],
+         [["wago", "total_w"], 22.7]]),
+      show_wago=true);
   }
 } else if (view == "rear" || view == "rear_open") {
   rear_chassis(layout=rear_chassis_layout(power_case=case_spec,

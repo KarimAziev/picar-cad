@@ -303,11 +303,10 @@ polygon_wall = multi_lipo_pack_wall_props(["shape", "custom",
                                           40);
 assert(plist_get("points", plist_get("shape_props", polygon_wall)) ==
        [[0, 0], [80, 0], [60, 20], [10, 10]]);
-shape_case = plist_merge(single_case,
-                         ["walls", plist_merge(custom_walls,
-                                               ["right", ["t", 2,
-                                                          "h", 10,
-                                                          "shape", "rect",
-                                                          "shape_props", ["h", 50]]])]);
+shape_case = plist_patch(single_case,
+  [[["walls", "right"], ["t", 2,
+                        "h", 10,
+                        "shape", "rect",
+                        "shape_props", ["h", 50]]]]);
 assert(plist_get("body_size", multi_lipo_pack_props(shape_case))[2] == 63);
 echo("PASS: wall profiles, independent heights, percentage polygon points, slots, and side overrides");

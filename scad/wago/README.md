@@ -87,9 +87,11 @@ For another connector, supply its measured width explicitly:
 
 ```scad
 // 22.7 is an illustrative value: replace it with your measurement.
-wago_bracket(pl=plist_merge(wago_bracket_plist, ["wago", plist_merge(wago_plist, ["n", 3,
-  "conductor_size", [6.9, 21.1, 9.8],
-  "total_w", 22.7])]));
+wago_bracket(
+  pl=plist_patch(wago_bracket_plist,
+    [[["wago", "n"], 3],
+     [["wago", "conductor_size"], [6.9, 21.1, 9.8]],
+     [["wago", "total_w"], 22.7]]));
 ```
 
 The optional placeholder detail keys are `hole_size_xz`, `lid_l`, `lid_t`, and
@@ -146,13 +148,17 @@ See the example for the resolved layout and the after-case alternative.
 
 ## Multi-LiPo lid placement
 
-Put a list under `lid.wago_mounts` in the case plist:
+Put a list under `lid.wago_mounts` in the case plist. These two brackets occupy
+the roof equipment area, so this layout sets `lid.equipment=[]`:
 
 ```scad
-lid_spec = plist_merge(plist_get("lid", multi_lipo_packs_case),
-  ["wago_mounts", [["bracket", wago_bracket_plist, "pos", [-54, 0]],
-                   ["bracket", wago_bracket_plist, "pos", [54, 0], "rotation", 180]]]);
-case_spec = plist_merge(multi_lipo_packs_case, ["lid", lid_spec]);
+case_spec = plist_patch(multi_lipo_packs_case,
+  [[["lid", "equipment"], []],
+   [["lid", "wago_mounts"], [["bracket", wago_bracket_plist,
+                            "pos", [-54, 0]],
+                           ["bracket", wago_bracket_plist,
+                            "pos", [54, 0],
+                            "rotation", 180]]]]);
 
 multi_lipo_pack_lid(case_spec,
                     show_wago_brackets=true,

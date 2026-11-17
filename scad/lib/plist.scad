@@ -375,6 +375,81 @@ function _plist_merge_all(plists, idx, result) =
 
 /**
    ─────────────────────────────────────────────────────────────────────────────
+   plist_patch
+   ─────────────────────────────────────────────────────────────────────────────
+
+   Replace existing properties at explicit nested paths.
+
+   **Parameters:**
+
+   `plist`: Base property list, typically a complete named preset.
+   `patches`: Ordered list of `[path, value]` pairs. Each path is a nonempty
+              list of string keys, from the root to the property to replace.
+
+   **Returns:**
+
+   A property list with the patches applied in order. Unaffected properties and
+   key order are preserved. An empty patch list returns the base unchanged.
+
+   **Behavior:**
+
+   Every path must exist when its patch is applied. The root and each traversed
+   intermediate value must have plist structure. Malformed patches assert with
+   their index; traversal errors include the requested path. At each level,
+   only the first matching key is updated,
+   consistent with `plist_get()` and `plist_put()`.
+
+   The path explicitly identifies which values to traverse as plists. Leaf
+   values are replaced whole, including plist-shaped lists, `[]`, and `undef`.
+   Paths contain keys only, with no array indices or special string syntax.
+   Use `plist_put()` to add a property explicitly.
+
+   **Examples:**
+
+   ```scad
+   preset = ["insert", ["d", 4, "h", 6],
+             "labels", ["left", "right", "front", "rear"]];
+   plist_patch(preset, [[["insert", "d"], 4.6],
+                        [["labels"], []]]);
+   // -> ["insert", ["d", 4.6, "h", 6], "labels", []]
+   ```
+*/
+function plist_patch(plist, patches) =
+  assert(plist_is(plist), "plist_patch: base must be a plist")
+  assert(is_list(patches), "plist_patch: patches must be a list")
+  _plist_patch_entries(plist, patches, 0);
+
+function _plist_patch_entries(plist, patches, idx) =
+  idx >= len(patches)
+    ? plist
+    : let (entry = patches[idx])
+      assert(is_list(entry) && len(entry) == 2,
+             str("plist_patch: patch ", idx, " must be [path, value]"))
+      let (path = entry[0])
+      assert(is_list(path) && len(path) > 0,
+             str("plist_patch: patch ", idx, " path must be a nonempty list"))
+      assert(len([for (key = path) if (!is_string(key)) 1]) == 0,
+             str("plist_patch: patch ", idx, " path keys must be strings"))
+      _plist_patch_entries(_plist_patch_at(plist, path, entry[1], 0),
+                            patches, idx + 1);
+
+function _plist_patch_at(plist, path, value, depth) =
+  assert(plist_is(plist),
+         str("plist_patch: expected a plist at depth ", depth,
+             " for path ", path))
+  let (key = path[depth],
+       idx = len(plist) == 0 ? undef : plist_key_idx(key, plist))
+  assert(!is_undef(idx),
+         str("plist_patch: missing key '", key, "' at depth ", depth,
+             " for path ", path))
+  plist_put(key,
+             depth == len(path) - 1
+               ? value
+               : _plist_patch_at(plist[idx + 1], path, value, depth + 1),
+             plist);
+
+/**
+   ─────────────────────────────────────────────────────────────────────────────
    plist_maybe_from_percent
    ─────────────────────────────────────────────────────────────────────────────
 
