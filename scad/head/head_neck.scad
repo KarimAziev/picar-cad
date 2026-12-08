@@ -633,8 +633,8 @@ module head_neck_base(show_tilt_servo=false,
   full_pan_h = head_neck_full_pan_panel_h();
   full_tilt_h = head_neck_full_tilt_panel_h();
   full_w = head_neck_full_w();
-  pan_rad = min(min(full_w, full_pan_h) * 0.2, 3);
-  tilt_rad = min(min(full_w, full_tilt_h) * 0.2, 3);
+  pan_rad = min(min(full_w, full_pan_h) * 0.2, 1);
+  tilt_rad = min(min(full_w, full_tilt_h) * 0.2, 1);
 
   half_of_tilt_h = full_tilt_h / 2;
 
@@ -839,28 +839,30 @@ module head_neck(center_pan_servo_slot=false,
 }
 
 module head_neck_printable() {
-  head_neck(center_pan_servo_slot=false,
-            show_tilt_servo=false,
-            show_head=false,
-            show_pan_servo=false,
-            show_camera=false,
-            show_camera_bolts=false,
-            show_camera_nuts=false,
-            show_ir_case=false,
-            show_ir_case_bolts=false,
-            show_ir_case_nuts=false,
-            show_ir_led=false,
-            show_ir_case_rail=false,
-            show_ir_case_rail_bolts=false,
-            show_ir_case_rail_nuts=false,
-            show_pan_servo_horn=false,
-            show_tilt_servo_horn=false,
-            show_tilt_servo_bolts=false,
-            show_tilt_servo_nuts=false,
-            show_pan_servo_bolts=false,
-            show_pan_servo_nuts=false,
-            show_tilt_servo_horn_screws=false,
-            show_tilt_servo_horn_bolt=false);
+  rotate([0, 90, 0]) {
+    head_neck(center_pan_servo_slot=false,
+              show_tilt_servo=false,
+              show_head=false,
+              show_pan_servo=false,
+              show_camera=false,
+              show_camera_bolts=false,
+              show_camera_nuts=false,
+              show_ir_case=false,
+              show_ir_case_bolts=false,
+              show_ir_case_nuts=false,
+              show_ir_led=false,
+              show_ir_case_rail=false,
+              show_ir_case_rail_bolts=false,
+              show_ir_case_rail_nuts=false,
+              show_pan_servo_horn=false,
+              show_tilt_servo_horn=false,
+              show_tilt_servo_bolts=false,
+              show_tilt_servo_nuts=false,
+              show_pan_servo_bolts=false,
+              show_pan_servo_nuts=false,
+              show_tilt_servo_horn_screws=false,
+              show_tilt_servo_horn_bolt=false);
+  }
 }
 
 head_neck(center_pan_servo_slot=true);
