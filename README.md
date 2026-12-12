@@ -695,3 +695,16 @@ Fuse routing: UPS -> fuse -> RPi; dedicated fuses feed the motor and servo HATs.
 | IR case                         | M3×10 (4), M2×10+ (2)                           | 6    | Top mounting foot and retaining rail                              |
 | Ultrasonic bracket              | M2.5×6+ (2), M2.5×10+ (2)                       | 4    | —                                                                 |
 | Wheel hubs (pair)               | M2.5×12+ (12)                                   | 12   | Use M3 for tighter fit                                            |
+
+## RC setup station
+
+The [mechanical setup station](docs/mechanical-setup-station.md) uses printed
+0.5° scales, hub-mounted bearing stands, and a sliding chassis-reference frame.
+It measures individual toe, camber and steering, with a procedure and calculator
+for hysteresis, return to center and Ackermann odometry calibration. The guide
+includes exact hardware quantities, print exports and loaded-height setup.
+
+Enable `show_setup_station` in `scad/rc_robot_assembly.scad` and select
+`setup_station_design="mechanical"`. The optional
+[advanced probe-based station](docs/setup-station.md) is selected with
+`setup_station_design="advanced"`.

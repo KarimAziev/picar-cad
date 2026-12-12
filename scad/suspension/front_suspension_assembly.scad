@@ -82,9 +82,12 @@ module front_suspension_assembly(show_front_lower_arm=show_front_lower_arm,
                                  shock=front_shock_spec) {
   assert(!solve_linkage || (knuckle_angles == [0, 0, 0] && knuckle_z_shift == 0),
          "Solved linkage owns the knuckle pose; reset legacy angles and Z shift");
+  // A [left,right] input supports independent loaded hub-height constraints.
   poses = solve_linkage
           ? [for (side = [-1, 1])
-            front_linkage_pose(lower_angle=lower_arm_angle,
+            front_linkage_pose(lower_angle=is_list(lower_arm_angle)
+                                 ? lower_arm_angle[(side + 1) / 2]
+                                 : lower_arm_angle,
                                bellcrank_angle=bellcrank_angle,
                                side=side,
                                hole=steering_hole)]

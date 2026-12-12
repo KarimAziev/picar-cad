@@ -15,10 +15,27 @@
 include <colors.scad>
 include <parameters.scad>
 include <rc_params.scad>
+include <setup_station/parameters.scad>
+include <setup_station/mechanical/parameters.scad>
 include <suspension/front_chassis/computed_params.scad>
 include <suspension/rear_axle/structure_params.scad>
 
 use <rc_chassis.scad>
+use <setup_station/station.scad>
+use <setup_station/mechanical/station.scad>
+
+// Station mode seats fixtures on the solved front and actual rear hubs.
+setup_station_design                        = "mechanical"; // [mechanical,advanced]
+mechanical_station_settings                 = mechanical_station_spec;
+show_setup_reference_frame                  = true;
+show_setup_station                          = true;
+show_setup_targets                          = true;
+show_setup_platforms                        = true;
+show_setup_board                            = true;
+show_setup_jacks                            = true;
+show_setup_probe                            = true;
+show_setup_hardware                         = true;
+setup_station_settings                      = setup_station_spec;
 
 show_wheelbase                              = false;
 show_track_width                            = false;
@@ -152,7 +169,18 @@ front_steering_hole                         = 0; // [0,1]
 // Steering angle
 steering_servo_angle                        = 0; // [-25:1:25]
 
-module rc_robot_assembly(show_bellcrank_drive=show_bellcrank_drive,
+module rc_robot_assembly(show_setup_station=show_setup_station,
+                         setup_station_design=setup_station_design,
+                         mechanical_station_settings=mechanical_station_settings,
+                         show_setup_reference_frame=show_setup_reference_frame,
+                         show_setup_targets=show_setup_targets,
+                         show_setup_platforms=show_setup_platforms,
+                         show_setup_board=show_setup_board,
+                         show_setup_jacks=show_setup_jacks,
+                         show_setup_probe=show_setup_probe,
+                         show_setup_hardware=show_setup_hardware,
+                         setup_station_settings=setup_station_settings,
+                         show_bellcrank_drive=show_bellcrank_drive,
                          show_bellcrank_idler=show_bellcrank_idler,
                          show_bellcrank_post=show_bellcrank_post,
                          show_bellcrank_idler_lever=show_bellcrank_idler_lever,
@@ -254,6 +282,43 @@ module rc_robot_assembly(show_bellcrank_drive=show_bellcrank_drive,
                          show_ground_clearance=show_ground_clearance,
                          show_overall_length=show_overall_length,
                          show_chassis_width=show_chassis_width) {
+  mechanical_mode = show_setup_station && setup_station_design == "mechanical";
+  station_arms = mechanical_mode
+      ? mechanical_arm_angles(mechanical_station_settings,
+                               front_lower_arm_angle, steering_servo_angle,
+                               front_steering_hole, rear_suspension_settings)
+      : front_lower_arm_angle;
+  if (show_setup_station) {
+    assert(setup_station_design == "mechanical" || setup_station_design == "advanced");
+    assert(front_chassis_joint_spacing == 0 && head_chassis_joint_spacing == 0
+           && rear_chassis_joint_spacing == 0 && rear_suspension_joint_spacing == 0,
+           "Setup station requires assembled chassis joints");
+    assert(show_rear_suspension,
+           "Setup station requires the mechanical rear axle");
+    if (mechanical_mode) {
+      mechanical_station(pl=mechanical_station_settings,
+                           arm=front_lower_arm_angle,
+                           steering=steering_servo_angle,
+                           hole=front_steering_hole,
+                           rear=rear_suspension_settings,
+                           show_gauges=show_setup_targets,
+                           show_bases=show_setup_platforms,
+                           show_frame=show_setup_reference_frame,
+                           show_hardware=show_setup_hardware);
+    } else {
+      setup_station(pl=setup_station_settings,
+                    lower_angle=front_lower_arm_angle,
+                    bellcrank_angle=steering_servo_angle,
+                    hole=front_steering_hole,
+                    rear_settings=rear_suspension_settings,
+                    show_targets=show_setup_targets,
+                    show_platforms=show_setup_platforms,
+                    show_board=show_setup_board,
+                    show_jacks=show_setup_jacks,
+                    show_probe=show_setup_probe,
+                    show_hardware=show_setup_hardware);
+    }
+  }
   rc_chassis(show_wheelbase=show_wheelbase,
              show_track_width=show_track_width,
              show_ground_clearance=show_ground_clearance,
@@ -299,8 +364,8 @@ module rc_robot_assembly(show_bellcrank_drive=show_bellcrank_drive,
              show_bellcrank_drive_servo_lever=show_bellcrank_drive_servo_lever,
              show_bellcrank_drive_upper_cap=show_bellcrank_drive_upper_cap,
              steering_servo_angle=steering_servo_angle,
-             solve_front_linkage=solve_front_linkage,
-             front_lower_arm_angle=front_lower_arm_angle,
+             solve_front_linkage=solve_front_linkage || show_setup_station,
+             front_lower_arm_angle=station_arms,
              front_steering_hole=front_steering_hole,
              show_chassis_front_frame=show_chassis_front_frame,
              show_chassis_rear_frame=show_chassis_rear_frame,
@@ -342,8 +407,8 @@ module rc_robot_assembly(show_bellcrank_drive=show_bellcrank_drive,
              show_rear_panel_stack=show_rear_panel_stack,
              show_upper_steering_plate=show_upper_steering_plate,
              show_upper_steering_plate_bolts=show_upper_steering_plate_bolts,
-             show_front_wheels=show_front_wheels,
-             show_rear_wheels_preview=show_rear_wheels_preview,
+             show_front_wheels=show_front_wheels && !show_setup_station,
+             show_rear_wheels_preview=show_rear_wheels_preview && !show_setup_station,
              show_wheel_tires=show_wheel_tires,
              show_head_frame=show_head_frame,
              show_front_bumper_top_plate=show_front_bumper_top_plate,
